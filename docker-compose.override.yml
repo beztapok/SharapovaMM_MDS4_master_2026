@@ -1,0 +1,61 @@
+# Dev overrides — автоматично підхоплюється docker compose поверх docker-compose.yml.
+# Реалізує: hot-reload backend, Vite dev-server замість nginx, Flower моніторинг.
+
+services:
+  backend:
+    command: uv run uvicorn vetdoc.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./apps/backend/src:/app/src
+      - ./apps/backend/alembic:/app/alembic
+      - ./apps/backend/tests:/app/tests
+      - ./data/uploads:/app/data/uploads
+      - ./data/processed:/app/data/processed
+      - hf_cache:/root/.cache/huggingface
+
+  worker-parsing:
+    volumes:
+      - ./apps/backend/src:/app/src
+      - ./data/uploads:/app/data/uploads
+      - ./data/processed:/app/data/processed
+      - hf_cache:/root/.cache/huggingface
+
+  worker-embedding:
+    volumes:
+      - ./apps/backend/src:/app/src
+      - ./data/processed:/app/data/processed
+      - hf_cache:/root/.cache/huggingface
+
+  # Phase 2 agent — hot-reload uvicorn + mount both agent src and backend src
+  # (backend is editable local-path dep so changes to vetdoc.domain.taxonomy
+  # etc. apply without rebuild).
+  agent-api:
+    command: uv run uvicorn vetdoc_agent.main:app --host 0.0.0.0 --port 8002 --reload --reload-dir /app/agent/src --reload-dir /app/backend/src
+    volumes:
+      - ./apps/agent/src:/app/agent/src
+      - ./apps/agent/tests:/app/agent/tests
+      - ./apps/agent/alembic:/app/agent/alembic
+      - ./apps/agent/alembic.ini:/app/agent/alembic.ini
+      - ./apps/backend/src:/app/backend/src
+      # Phase 3 scripts (auto_tag_relations, build_graph, ragas_benchmark)
+      # mounted under /app/scripts so make targets can invoke them.
+      - ./scripts:/app/scripts
+      - hf_cache:/root/.cache/huggingface
+
+  frontend:
+    build:
+      context: ./apps/frontend
+      target: deps
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./apps/frontend:/app
+      - /app/node_modules
+
+  flower:
+    image: mher/flower:2.0
+    command: celery --broker=redis://redis:6379/1 flower --port=5555
+    ports:
+      - "5555:5555"
+    depends_on:
+      - redis

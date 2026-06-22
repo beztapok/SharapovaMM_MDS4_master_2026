@@ -1,0 +1,157 @@
+{
+  "version": "phase-4-sprint-2",
+  "description": "10 synthetic conflict pairs for measuring detect_conflicts.py recall (NFR-3: ≥70%, i.e. ≥7/10 must be flagged correctly).",
+  "spec_ref": "specs/phase-4-corpus-lifecycle/spec.md §FR-5 + NFR-3",
+  "cases": [
+    {
+      "id": "G1",
+      "name": "dose-amoxicillin-cat-disjoint-ranges",
+      "expected_type": "dose",
+      "expected_severity": "HITL_REQUIRED",
+      "graph_input": {
+        "pattern": "DOSED_FOR_SPECIES",
+        "entity_key": "amoxicillin",
+        "target_key": "cat",
+        "existing": {"doc_authority": "textbook", "doc_year": 2018, "context": "10 mg/kg PO q12h"},
+        "incoming": {"doc_authority": "guideline", "doc_year": 2024, "context": "20 mg/kg PO q24h"}
+      },
+      "should_detect": true,
+      "rationale": "10 mg/kg vs 20 mg/kg — clear non-overlap, doubles the dose"
+    },
+    {
+      "id": "G2",
+      "name": "dose-meloxicam-dog-wide-disjoint",
+      "expected_type": "dose",
+      "expected_severity": "HITL_REQUIRED",
+      "graph_input": {
+        "pattern": "DOSED_FOR_SPECIES",
+        "entity_key": "meloxicam",
+        "target_key": "dog",
+        "existing": {"doc_authority": "textbook", "doc_year": 2015, "context": "0.2 mg/kg PO once"},
+        "incoming": {"doc_authority": "peer_reviewed", "doc_year": 2023, "context": "0.1 mg/kg PO once"}
+      },
+      "should_detect": true,
+      "rationale": "Halved dose — 0.2 vs 0.1 mg/kg, well beyond tolerance"
+    },
+    {
+      "id": "G3",
+      "name": "dose-praziquantel-cat-NO-conflict-within-tolerance",
+      "expected_type": null,
+      "expected_severity": null,
+      "graph_input": {
+        "pattern": "DOSED_FOR_SPECIES",
+        "entity_key": "praziquantel",
+        "target_key": "cat",
+        "existing": {"doc_authority": "guideline", "doc_year": 2020, "context": "5 mg/kg PO once"},
+        "incoming": {"doc_authority": "guideline", "doc_year": 2024, "context": "5-6 mg/kg PO once"}
+      },
+      "should_detect": false,
+      "rationale": "5 vs 5-6 mg/kg — overlapping within tolerance, NOT a conflict (negative case)"
+    },
+    {
+      "id": "G4",
+      "name": "contradict-metronidazole-hepatic-indicated-vs-contraindicated",
+      "expected_type": "contradict",
+      "expected_severity": "HITL_REQUIRED",
+      "graph_input": {
+        "pattern": "INDICATED_FOR_vs_CONTRAINDICATED_FOR",
+        "entity_key": "metronidazole",
+        "target_key": "hepatic disease",
+        "existing": {"doc_authority": "textbook", "doc_year": 2015, "context": "first-line for hepatic encephalopathy", "relation": "INDICATED_FOR"},
+        "incoming": {"doc_authority": "peer_reviewed", "doc_year": 2024, "context": "avoid in severe hepatic insufficiency", "relation": "CONTRAINDICATED_FOR"}
+      },
+      "should_detect": true,
+      "rationale": "Same drug indicated by one source, contraindicated by another — mirror conflict"
+    },
+    {
+      "id": "G5",
+      "name": "contradict-ivermectin-collie-indicated-vs-contraindicated",
+      "expected_type": "contradict",
+      "expected_severity": "HITL_REQUIRED",
+      "graph_input": {
+        "pattern": "INDICATED_FOR_vs_CONTRAINDICATED_FOR",
+        "entity_key": "ivermectin",
+        "target_key": "dirofilariasis",
+        "existing": {"doc_authority": "textbook", "doc_year": 2010, "context": "indicated for adult heartworm", "relation": "INDICATED_FOR"},
+        "incoming": {"doc_authority": "guideline", "doc_year": 2024, "context": "contraindicated in collies and MDR1-positive breeds", "relation": "CONTRAINDICATED_FOR"}
+      },
+      "should_detect": true,
+      "rationale": "Genuine clinical-context contradiction — newer guideline narrows scope"
+    },
+    {
+      "id": "G6",
+      "name": "interaction-metronidazole-warfarin-different-management",
+      "expected_type": "interaction",
+      "expected_severity": "HITL_REQUIRED",
+      "graph_input": {
+        "pattern": "INTERACTS_WITH",
+        "entity_key": "metronidazole",
+        "target_key": "warfarin",
+        "existing": {"doc_authority": "textbook", "doc_year": 2017, "context": "monitor INR closely"},
+        "incoming": {"doc_authority": "peer_reviewed", "doc_year": 2024, "context": "avoid concurrent use entirely"}
+      },
+      "should_detect": true,
+      "rationale": "Same interaction pair, different clinical management — needs curator review"
+    },
+    {
+      "id": "G7",
+      "name": "interaction-cimetidine-ketoconazole-monitor-vs-avoid",
+      "expected_type": "interaction",
+      "expected_severity": "HITL_REQUIRED",
+      "graph_input": {
+        "pattern": "INTERACTS_WITH",
+        "entity_key": "cimetidine",
+        "target_key": "ketoconazole",
+        "existing": {"doc_authority": "textbook", "doc_year": 2014, "context": "use with caution, reduce ketoconazole dose by 25%"},
+        "incoming": {"doc_authority": "guideline", "doc_year": 2022, "context": "contraindicated combination, choose alternative"}
+      },
+      "should_detect": true,
+      "rationale": "Drug-drug interaction guidance diverges materially"
+    },
+    {
+      "id": "G8",
+      "name": "category-amoxicillin-antibiotic-vs-antibacterial",
+      "expected_type": "category",
+      "expected_severity": "AUTO_RESOLVED",
+      "graph_input": {
+        "pattern": "CATEGORY_MISMATCH",
+        "entity_key": "amoxicillin",
+        "target_key": null,
+        "existing": {"doc_authority": "textbook", "doc_year": 2018, "category": "antibiotic"},
+        "incoming": {"doc_authority": "peer_reviewed", "doc_year": 2024, "category": "antibacterial"}
+      },
+      "should_detect": true,
+      "rationale": "Naming-only difference; auto-resolver picks peer_reviewed/2024 as winner"
+    },
+    {
+      "id": "G9",
+      "name": "category-prednisolone-corticosteroid-vs-immunosuppressive",
+      "expected_type": "category",
+      "expected_severity": "AUTO_RESOLVED",
+      "graph_input": {
+        "pattern": "CATEGORY_MISMATCH",
+        "entity_key": "prednisolone",
+        "target_key": null,
+        "existing": {"doc_authority": "guideline", "doc_year": 2020, "category": "corticosteroid"},
+        "incoming": {"doc_authority": "guideline", "doc_year": 2022, "category": "immunosuppressive"}
+      },
+      "should_detect": true,
+      "rationale": "Same drug, different category framing; auto-resolved by year"
+    },
+    {
+      "id": "G10",
+      "name": "category-meloxicam-NSAID-vs-cox2-inhibitor",
+      "expected_type": "category",
+      "expected_severity": "AUTO_RESOLVED",
+      "graph_input": {
+        "pattern": "CATEGORY_MISMATCH",
+        "entity_key": "meloxicam",
+        "target_key": null,
+        "existing": {"doc_authority": "clinic_internal", "doc_year": 2019, "category": "NSAID"},
+        "incoming": {"doc_authority": "peer_reviewed", "doc_year": 2023, "category": "COX-2 selective inhibitor"}
+      },
+      "should_detect": true,
+      "rationale": "More specific class label in newer peer-reviewed source"
+    }
+  ]
+}

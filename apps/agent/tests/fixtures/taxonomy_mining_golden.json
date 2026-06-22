@@ -1,0 +1,110 @@
+{
+  "_meta": {
+    "phase": 4,
+    "sprint": 5,
+    "purpose": "Precision benchmark for taxonomy clustering. 20 synthetic groups (10 MSK + 10 cardio/internal). Each group's raw values should land in ONE cluster post-mine. Precision metric: (clusters that match expected_canonical) / (clusters returned).",
+    "spec_ref": "specs/phase-4-corpus-lifecycle/spec.md §FR-10, AC-9, NFR-3 (taxonomy suggestion precision ≥ 80%)"
+  },
+  "groups": [
+    {
+      "kind": "condition",
+      "expected_canonical": "hip dysplasia",
+      "raw_values": ["HD", "hip dysplasia", "canine hip dysplasia"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "cruciate ligament rupture",
+      "raw_values": ["CCL rupture", "cruciate ligament rupture", "cranial cruciate ligament rupture"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "osteoarthritis",
+      "raw_values": ["OA", "osteoarthritis", "degenerative joint disease"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "patellar luxation",
+      "raw_values": ["patellar luxation", "luxating patella", "MPL"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "intervertebral disc disease",
+      "raw_values": ["IVDD", "intervertebral disc disease", "disc herniation"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "elbow dysplasia",
+      "raw_values": ["ED", "elbow dysplasia", "canine elbow dysplasia"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "panosteitis",
+      "raw_values": ["panosteitis", "pano", "wandering lameness"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "hypertrophic osteodystrophy",
+      "raw_values": ["HOD", "hypertrophic osteodystrophy", "metaphyseal osteopathy"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "legg-calve-perthes disease",
+      "raw_values": ["LCP", "Legg-Calve-Perthes disease", "avascular necrosis of femoral head"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "osteochondrosis",
+      "raw_values": ["OCD", "osteochondrosis", "osteochondritis dissecans"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "dilated cardiomyopathy",
+      "raw_values": ["DCM", "dilated cardiomyopathy", "canine DCM"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "hypertrophic cardiomyopathy",
+      "raw_values": ["HCM", "hypertrophic cardiomyopathy", "feline HCM"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "congestive heart failure",
+      "raw_values": ["CHF", "congestive heart failure", "heart failure"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "mitral valve disease",
+      "raw_values": ["MVD", "mitral valve disease", "myxomatous mitral valve disease"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "patent ductus arteriosus",
+      "raw_values": ["PDA", "patent ductus arteriosus", "ductus arteriosus"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "inflammatory bowel disease",
+      "raw_values": ["IBD", "inflammatory bowel disease", "chronic enteropathy"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "exocrine pancreatic insufficiency",
+      "raw_values": ["EPI", "exocrine pancreatic insufficiency", "pancreatic insufficiency"]
+    },
+    {
+      "kind": "condition",
+      "expected_canonical": "chronic kidney disease",
+      "raw_values": ["CKD", "chronic kidney disease", "chronic renal failure"]
+    },
+    {
+      "kind": "drug",
+      "expected_canonical": "carprofen",
+      "raw_values": ["carprofen", "Rimadyl", "Novox"]
+    },
+    {
+      "kind": "drug",
+      "expected_canonical": "meloxicam",
+      "raw_values": ["meloxicam", "Metacam", "Loxicom"]
+    }
+  ]
+}

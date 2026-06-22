@@ -1,0 +1,76 @@
+# Env / secrets
+.env
+.env.local
+.env.*.local
+.env.bak
+*.bak
+
+# Data volumes (bind-mounted into containers)
+data/uploads/*
+data/processed/*
+!data/uploads/.gitkeep
+!data/processed/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
+dist/
+build/
+
+# uv
+.uv-cache/
+
+# Node / frontend
+node_modules/
+.next/
+out/
+.vite/
+.turbo/
+dist/
+*.tsbuildinfo
+.eslintcache
+
+# Playwright
+e2e/test-results/
+e2e/playwright-report/
+e2e/.cache/
+test-results/
+playwright-report/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+.docker/
+
+# Alembic — НЕ ігнорувати міграції
+# alembic/versions/ — commit
+
+# Basic-auth credentials for the demo gatekeeper (never commit)
+apps/frontend/.htpasswd
+
+# macOS AppleDouble junk
+._*
+
+# AI tooling
+.claude/

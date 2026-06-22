@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VetDoc QA Pipeline — Інструкція користувача</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#ffffff; --muted:#64748b; --text:#0f172a;
+    --primary:#0f766e; --primary-soft:#ccfbf1; --accent:#4f46e5; --accent-soft:#e0e7ff;
+    --ok:#059669; --ok-soft:#d1fae5; --warn:#d97706; --warn-soft:#fef3c7;
+    --err:#dc2626; --err-soft:#fee2e2; --info:#0284c7; --info-soft:#e0f2fe;
+    --border:#e2e8f0; --border-strong:#cbd5e1; --code-bg:#f1f5f9;
+    --sidebar-w:300px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f8fafc;color:var(--text);line-height:1.6;font-size:15px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{background:var(--code-bg);padding:1px 6px;border-radius:4px;font-size:0.88em;font-family:"SF Mono",Menlo,monospace;color:#334155}
+  pre{background:#0f172a;color:#e2e8f0;padding:14px 16px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.5}
+  pre code{background:transparent;color:inherit;padding:0}
+  kbd{background:#fff;border:1px solid var(--border-strong);border-bottom-width:2px;padding:1px 6px;border-radius:4px;font-size:0.85em;font-family:"SF Mono",Menlo,monospace}
+
+  /* Layout */
+  .layout{display:grid;grid-template-columns:var(--sidebar-w) 1fr;min-height:100vh}
+  .sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:#0b1220;color:#cbd5e1;padding:24px 18px;border-right:1px solid #1e293b}
+  .sidebar h1{font-size:18px;margin:0 0 6px;color:#fff}
+  .sidebar .subtitle{font-size:12px;color:#64748b;margin-bottom:16px;text-transform:uppercase;letter-spacing:0.04em}
+  .sidebar .search{position:relative;margin-bottom:14px}
+  .sidebar .search input{width:100%;padding:8px 10px 8px 30px;background:#0f172a;border:1px solid #1e293b;color:#e2e8f0;border-radius:6px;font-size:13px}
+  .sidebar .search::before{content:"🔍";position:absolute;left:8px;top:7px;font-size:13px;opacity:0.6}
+  .sidebar nav a{display:block;padding:7px 10px;color:#94a3b8;border-radius:6px;font-size:13.5px;margin-bottom:2px;border-left:3px solid transparent}
+  .sidebar nav a:hover{background:#1e293b;color:#fff;text-decoration:none}
+  .sidebar nav a.active{background:#1e293b;color:#fff;border-left-color:#10b981}
+  .sidebar nav .group{font-size:11px;color:#475569;text-transform:uppercase;letter-spacing:0.06em;margin:14px 10px 4px;font-weight:600}
+  .sidebar .progress-track{height:4px;background:#1e293b;border-radius:2px;margin-bottom:12px;overflow:hidden}
+  .sidebar .progress-bar{height:100%;background:#10b981;width:0%;transition:width 0.2s}
+  .sidebar .footer{margin-top:24px;padding-top:14px;border-top:1px solid #1e293b;font-size:11.5px;color:#64748b;line-height:1.5}
+
+  main{padding:0 48px;max-width:1100px;width:100%}
+  section{padding:54px 0 28px;border-bottom:1px solid var(--border)}
+  section:last-child{border-bottom:none}
+  h2{font-size:30px;margin:0 0 6px;color:#0f172a;letter-spacing:-0.01em}
+  h2 .num{display:inline-block;background:var(--primary);color:#fff;font-size:13px;padding:3px 10px;border-radius:999px;vertical-align:middle;margin-right:10px;font-weight:600;letter-spacing:0.02em}
+  h3{font-size:20px;margin:30px 0 10px;color:#0f172a}
+  h4{font-size:16px;margin:18px 0 8px;color:#1e293b;text-transform:uppercase;letter-spacing:0.03em;font-weight:600}
+  p{margin:10px 0}
+  ul,ol{padding-left:22px}
+  li{margin:4px 0}
+
+  /* Hero */
+  .hero{padding:80px 0 40px;text-align:left;background:linear-gradient(135deg,#0f766e 0%,#4f46e5 100%);color:#fff;margin:0 -48px;padding-left:48px;padding-right:48px;border-radius:0 0 24px 24px}
+  .hero h1{font-size:42px;margin:0 0 12px;letter-spacing:-0.02em;color:#fff}
+  .hero p{font-size:18px;opacity:0.9;max-width:720px}
+  .hero .badge-row{margin-top:22px;display:flex;gap:8px;flex-wrap:wrap}
+  .hero .badge-row span{background:rgba(255,255,255,0.15);backdrop-filter:blur(6px);padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:500}
+
+  /* Cards */
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px 22px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,0.02)}
+  .card.tint-ok{background:linear-gradient(180deg,var(--ok-soft) 0%,#fff 70%);border-color:#86efac}
+  .card.tint-warn{background:linear-gradient(180deg,var(--warn-soft) 0%,#fff 70%);border-color:#fcd34d}
+  .card.tint-info{background:linear-gradient(180deg,var(--info-soft) 0%,#fff 70%);border-color:#93c5fd}
+  .card.tint-err{background:linear-gradient(180deg,var(--err-soft) 0%,#fff 70%);border-color:#fca5a5}
+  .card h4{margin-top:0}
+  .card-title{font-weight:600;color:#0f172a;margin-bottom:6px;font-size:15px}
+
+  .grid{display:grid;gap:14px}
+  .grid-2{grid-template-columns:repeat(2,1fr)}
+  .grid-3{grid-template-columns:repeat(3,1fr)}
+  .grid-4{grid-template-columns:repeat(4,1fr)}
+  @media (max-width:900px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+
+  /* Badges */
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:500;line-height:1.5;border:1px solid transparent;font-family:inherit}
+  .b-ok{background:var(--ok-soft);color:#065f46;border-color:#a7f3d0}
+  .b-warn{background:var(--warn-soft);color:#92400e;border-color:#fde68a}
+  .b-err{background:var(--err-soft);color:#991b1b;border-color:#fecaca}
+  .b-info{background:var(--info-soft);color:#075985;border-color:#bae6fd}
+  .b-neutral{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
+  .b-accent{background:var(--accent-soft);color:#3730a3;border-color:#c7d2fe}
+  .b-mono{font-family:"SF Mono",Menlo,monospace;font-size:11px}
+
+  /* Status pill (matches actual UI) */
+  .status-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:500;border:1px solid}
+  .status-pill::before{content:"●";font-size:9px}
+  .sp-pending{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
+  .sp-parsing{background:#dbeafe;color:#1e40af;border-color:#93c5fd}
+  .sp-parsed{background:#e0e7ff;color:#3730a3;border-color:#c7d2fe}
+  .sp-approved{background:var(--ok-soft);color:#065f46;border-color:#a7f3d0}
+  .sp-chunked{background:#f3e8ff;color:#6b21a8;border-color:#d8b4fe}
+  .sp-pushed{background:var(--ok-soft);color:#065f46;border-color:#86efac}
+  .sp-failed{background:var(--err-soft);color:#991b1b;border-color:#fca5a5}
+
+  /* Pipeline diagram */
+  .pipeline{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:24px 0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#fff}
+  .pipe-step{flex:1 1 130px;padding:14px 12px;text-align:center;border-right:1px solid var(--border);position:relative;cursor:pointer;transition:background 0.15s}
+  .pipe-step:last-child{border-right:none}
+  .pipe-step:hover{background:#f8fafc}
+  .pipe-step.active{background:var(--primary-soft)}
+  .pipe-step .icon{font-size:24px;margin-bottom:4px;display:block}
+  .pipe-step .label{font-size:12.5px;font-weight:600;color:#0f172a}
+  .pipe-step .sub{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .pipe-detail{margin-top:14px;padding:16px;background:#f8fafc;border-radius:10px;border:1px dashed var(--border-strong);min-height:60px}
+
+  /* Tabs */
+  .tabs{display:flex;gap:2px;border-bottom:2px solid var(--border);margin:18px 0 0}
+  .tabs button{background:none;border:none;padding:10px 16px;font-size:14px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;font-weight:500;font-family:inherit}
+  .tabs button:hover{color:#0f172a}
+  .tabs button.active{color:var(--primary);border-bottom-color:var(--primary)}
+  .tab-panel{display:none;padding:16px 0}
+  .tab-panel.active{display:block}
+
+  /* Accordion */
+  .acc{border:1px solid var(--border);border-radius:10px;margin:8px 0;background:#fff;overflow:hidden}
+  .acc-head{padding:13px 18px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-weight:500;color:#0f172a;user-select:none;font-size:14.5px}
+  .acc-head:hover{background:#f8fafc}
+  .acc-head::after{content:"▾";color:var(--muted);font-size:12px;transition:transform 0.2s}
+  .acc.open .acc-head::after{transform:rotate(180deg)}
+  .acc-body{display:none;padding:0 18px 16px;border-top:1px solid var(--border)}
+  .acc.open .acc-body{display:block}
+
+  /* Step list */
+  .steps{counter-reset:s;list-style:none;padding:0;margin:14px 0}
+  .steps li{counter-increment:s;padding:14px 16px 14px 56px;background:#fff;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;position:relative}
+  .steps li::before{content:counter(s);position:absolute;left:14px;top:14px;width:28px;height:28px;background:var(--primary);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
+  .steps li b{display:block;margin-bottom:4px;color:#0f172a}
+  .steps li small{color:var(--muted)}
+
+  /* Tables */
+  table{width:100%;border-collapse:collapse;margin:14px 0;background:#fff;border-radius:8px;overflow:hidden;border:1px solid var(--border);font-size:14px}
+  thead th{background:#f8fafc;text-align:left;padding:10px 12px;font-size:12px;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);border-bottom:1px solid var(--border);font-weight:600}
+  tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#fafbfc}
+
+  /* Callouts */
+  .callout{padding:12px 16px;border-radius:8px;margin:14px 0;border-left:4px solid;font-size:14px}
+  .callout strong{display:block;margin-bottom:4px;font-size:13.5px;text-transform:uppercase;letter-spacing:0.03em}
+  .callout.note{background:var(--info-soft);border-left-color:var(--info);color:#075985}
+  .callout.tip{background:var(--ok-soft);border-left-color:var(--ok);color:#065f46}
+  .callout.warn{background:var(--warn-soft);border-left-color:var(--warn);color:#78350f}
+  .callout.danger{background:var(--err-soft);border-left-color:var(--err);color:#7f1d1d}
+  .callout.note strong{color:#0c4a6e}
+  .callout.tip strong{color:#064e3b}
+  .callout.warn strong{color:#7c2d12}
+  .callout.danger strong{color:#7f1d1d}
+
+  /* Interactive demos */
+  .demo{background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px;margin:14px 0}
+  .demo-controls{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .demo-controls button{padding:6px 12px;border:1px solid var(--border-strong);background:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+  .demo-controls button:hover{background:#f1f5f9}
+  .demo-controls button.active{background:#0f172a;color:#fff;border-color:#0f172a}
+  .demo-output{padding:14px;background:#f8fafc;border-radius:8px;font-size:14px;min-height:70px}
+
+  /* Flow diagram */
+  .flow{margin:18px 0;padding:18px;background:#fff;border:1px solid var(--border);border-radius:12px}
+  .flow-arrow{color:var(--muted);font-size:18px;margin:0 8px}
+
+  /* Chunk demo (visualization) */
+  .chunk-vis{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px;margin:14px 0;font-family:"SF Mono",Menlo,monospace;font-size:12.5px;line-height:1.7}
+  .chunk-vis .chunk-block{padding:10px 14px;border-radius:8px;margin:6px 0;border:1px solid;background:#fff}
+  .chunk-vis .chunk-block .meta{font-size:11px;color:var(--muted);margin-bottom:6px;font-family:-apple-system,sans-serif}
+  .chunk-vis .chunk-block.c-text{border-color:#93c5fd;background:#eff6ff}
+  .chunk-vis .chunk-block.c-table{border-color:#fcd34d;background:#fffbeb}
+  .chunk-vis .chunk-block.c-protocol{border-color:#a78bfa;background:#f5f3ff}
+
+  /* Block-type cards (Docling labels) */
+  .block-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:14px 0}
+  .block-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px;transition:transform 0.15s, box-shadow 0.15s;cursor:default}
+  .block-card:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(0,0,0,0.06)}
+  .block-card .ico{font-size:22px;margin-bottom:6px}
+  .block-card .name{font-family:"SF Mono",Menlo,monospace;font-size:13px;font-weight:600;color:#0f172a}
+  .block-card .role{font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);margin-top:2px}
+  .block-card .desc{font-size:12.5px;color:#475569;margin-top:8px;line-height:1.45}
+  .block-card.body{border-top:3px solid var(--ok)}
+  .block-card.media{border-top:3px solid var(--info)}
+  .block-card.meta{border-top:3px solid var(--muted)}
+
+  /* Glossary terms */
+  .term{display:inline-block;background:#fffbeb;border-bottom:1px dashed #d97706;padding:0 2px;cursor:help}
+
+  /* Sequence steps for parse review */
+  .seq{counter-reset:s2;list-style:none;padding:0;margin:18px 0;display:grid;gap:10px}
+  .seq li{counter-increment:s2;display:flex;gap:14px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+  .seq li::before{content:counter(s2);flex-shrink:0;width:36px;height:36px;background:linear-gradient(135deg,#0f766e,#4f46e5);color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+  .seq li b{display:block;margin-bottom:3px;color:#0f172a}
+  .seq li small{color:var(--muted)}
+
+  /* Status legend */
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+  .legend-item{display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border:1px solid var(--border);border-radius:999px;font-size:13px}
+
+  /* Print */
+  @media print {
+    .sidebar{display:none}
+    .layout{grid-template-columns:1fr}
+    .hero{background:#0f766e;color:#fff;margin:0;border-radius:0}
+    section{break-inside:avoid;page-break-inside:avoid}
+  }
+
+  /* Mobile */
+  @media (max-width:900px){
+    :root{--sidebar-w:0}
+    .layout{grid-template-columns:1fr}
+    .sidebar{position:fixed;left:-100%;transition:left 0.3s;z-index:50;width:280px}
+    .sidebar.open{left:0}
+    .mobile-toggle{position:fixed;top:14px;right:14px;z-index:60;background:#0f172a;color:#fff;border:none;padding:10px 14px;border-radius:8px;font-size:14px;display:block!important}
+    main{padding:0 18px}
+    .hero{margin:0 -18px;padding:60px 18px 30px;border-radius:0 0 16px 16px}
+    .hero h1{font-size:28px}
+  }
+  .mobile-toggle{display:none}
+</style>
+</head>
+<body>
+<button class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰ Меню</button>
+
+<div class="layout">
+  <aside class="sidebar">
+    <h1>📘 Інструкція</h1>
+    <div class="subtitle">VetDoc QA Pipeline</div>
+    <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="search"><input type="search" placeholder="Пошук по інструкції…" id="navSearch"></div>
+    <nav id="toc">
+      <div class="group">Знайомство</div>
+      <a href="#intro">🎯 Призначення системи</a>
+      <a href="#what-is-rag">🧠 Що таке RAG (з нуля)</a>
+      <a href="#tech-stack">⚙️ Технології під капотом</a>
+      <a href="#pipeline">🔄 Загальний конвеєр</a>
+
+      <div class="group">Ключові поняття</div>
+      <a href="#chunks">🧩 Чанки та елементи</a>
+      <a href="#blocks">🧱 Типи блоків</a>
+      <a href="#roles">🎭 Ролі контенту</a>
+      <a href="#statuses">🏷️ Статуси</a>
+
+      <div class="group">Робота з системою</div>
+      <a href="#upload">📤 1. Завантаження матеріалів</a>
+      <a href="#parse-review">🔍 2. Перевірка парсингу</a>
+      <a href="#chunks-review">✂️ 3. Чанкування і метадані</a>
+      <a href="#validation">✅ 4. Затвердження чанків</a>
+      <a href="#push">🚀 5. Відправка в ChromaDB</a>
+
+      <div class="group">Просунуті інструменти</div>
+      <a href="#structured">📊 Структурований контент</a>
+      <a href="#conflicts">⚔️ Вирішення конфліктів</a>
+      <a href="#taxonomy">🏷️ Затвердження таксономії</a>
+      <a href="#rules">📐 Правила корекції</a>
+      <a href="#chat">💬 Чат з RAG-агентом</a>
+
+      <div class="group">Довідник</div>
+      <a href="#faq">❓ Часті питання</a>
+      <a href="#glossary">📖 Глосарій термінів</a>
+      <a href="#troubleshoot">🛠️ Якщо щось пішло не так</a>
+    </nav>
+    <div class="footer">
+      Версія інструкції: 1.0<br>
+      Українська · 2026<br>
+      <a href="#intro" style="color:#10b981">↑ Догори</a>
+    </div>
+  </aside>
+
+  <main>
+    <!-- HERO -->
+    <div class="hero">
+      <h1>VetDoc QA Pipeline</h1>
+      <p>Інструмент контролю якості ветеринарних документів перед тим, як вони потраплять у базу знань штучного інтелекту. Цей посібник пояснює систему з нуля — навіть якщо ви ніколи не чули про RAG.</p>
+      <div class="badge-row">
+        <span>🇺🇦 Українською</span>
+        <span>🎓 Для будь-якого рівня підготовки</span>
+        <span>🔬 Дипломна робота · Phase 1–4</span>
+        <span>📊 Інтерактивний формат</span>
+      </div>
+    </div>
+
+    <!-- 1. INTRO / PURPOSE -->
+    <section id="intro">
+      <h2><span class="num">1</span>Призначення системи</h2>
+      <p>Уявіть бібліотеку ветеринарних книжок (BSAVA, Plumb’s, Українські посібники). Лікар хоче поставити запитання — «Яка доза амоксициліну для кота 4 кг?» — і отримати відповідь <b>з посиланням на конкретну сторінку конкретної книги</b>, без вигадок.</p>
+
+      <div class="grid grid-2">
+        <div class="card tint-info">
+          <div class="card-title">🩺 Проблема, яку розв’язує система</div>
+          <p>Звичайний ШІ (як ChatGPT) може «вигадати» дозу ліків — це <b>небезпечно</b> для пацієнта. Лікар не може довіряти відповідям, якщо не бачить джерела.</p>
+        </div>
+        <div class="card tint-ok">
+          <div class="card-title">✅ Що дає VetDoc</div>
+          <p>Кожна відповідь агента <b>гарантовано базується</b> на конкретному параграфі з реальної ветеринарної книги. Якщо інформації немає — система каже «не знаю», а не вигадує.</p>
+        </div>
+      </div>
+
+      <h3>Хто користувач системи?</h3>
+      <ul>
+        <li><b>Куратор корпусу</b> (це ви) — завантажує PDF-книги, перевіряє якість розпізнавання, затверджує матеріал для бази знань.</li>
+        <li><b>Ветеринар-користувач</b> (Phase 2+) — ставить запитання агенту через чат, отримує відповіді з цитуваннями.</li>
+      </ul>
+
+      <h3>Що ви отримаєте після прочитання інструкції</h3>
+      <div class="grid grid-3">
+        <div class="card"><div class="card-title">📤 Завантажуєте PDF</div><small>Розумієте, які формати приймає система і як заповнювати метадані книги.</small></div>
+        <div class="card"><div class="card-title">🔍 Перевіряєте якість</div><small>Знаєте, як ловити помилки розпізнавання та виправляти типи блоків.</small></div>
+        <div class="card"><div class="card-title">✅ Затверджуєте дані</div><small>Розумієте, які чанки повинні потрапити в базу, а які — ні.</small></div>
+      </div>
+    </section>
+
+    <!-- 2. WHAT IS RAG -->
+    <section id="what-is-rag">
+      <h2><span class="num">2</span>Що таке RAG — пояснюємо з нуля</h2>
+      <p><b>RAG</b> = <b>R</b>etrieval-<b>A</b>ugmented <b>G</b>eneration = «генерація з пошуком». Якщо коротко: спочатку <b>шукаємо</b> релевантний шматок тексту у книжках, потім <b>генеруємо</b> відповідь, спираючись лише на знайдене.</p>
+
+      <h3>Аналогія: студент на іспиті з відкритими підручниками</h3>
+      <div class="card tint-info">
+        <p>Уявіть студента, який <b>склав іспит з закритими книжками</b> (як ChatGPT — пам’ятає лише те, що вивчив колись) — він може помилитися, бо забув або плутає.</p>
+        <p>А тепер уявіть студента з <b>розумним пошуком по підручниках</b>: він почув запитання → знайшов потрібну сторінку → переказав її своїми словами → дав посилання на книгу і номер сторінки. Це і є RAG.</p>
+      </div>
+
+      <h3>Як саме працює RAG (5 кроків)</h3>
+      <ol class="steps">
+        <li><b>Підготовка бази</b><br><small>Книги ріжуть на маленькі шматочки тексту (<a href="#chunks">чанки</a>) і кожен шматочок переводять у вигляді числового вектора (ембедінг).</small></li>
+        <li><b>Запитання користувача</b><br><small>Ветеринар пише «Симптоми панлейкопенії у кота» — це теж переводиться у вектор.</small></li>
+        <li><b>Пошук схожих чанків</b><br><small>Система математично порівнює вектор запитання з усіма векторами книги — знаходить топ-5 найбільш близьких уривків.</small></li>
+        <li><b>Генерація відповіді</b><br><small>Великий мовний модель (LLM) отримує знайдені уривки + запитання → формулює зрозумілу відповідь.</small></li>
+        <li><b>Цитування джерела</b><br><small>До відповіді додається посилання: <code>[BSAVA Manual, "Panleukopenia", с. 287–288]</code>.</small></li>
+      </ol>
+
+      <h3>Чому це краще за «звичайний ChatGPT»?</h3>
+      <table>
+        <thead><tr><th>Звичайний ChatGPT</th><th>RAG-агент (VetDoc)</th></tr></thead>
+        <tbody>
+          <tr><td>Може вигадати дозу ліків</td><td>Дає тільки те, що написано в книзі</td></tr>
+          <tr><td>Не дає посилань на джерела</td><td>Кожна цитата веде на сторінку</td></tr>
+          <tr><td>Знання обмежені датою навчання</td><td>Знає те, що ви завантажили — навіть нові видання</td></tr>
+          <tr><td>Не вміє сказати «не знаю»</td><td>Має <b>Refusal Mechanism</b> — чесно відмовляє</td></tr>
+        </tbody>
+      </table>
+
+      <h3>GraphRAG — наступний рівень (Phase 3)</h3>
+      <div class="card tint-info">
+        <p>У VetDoc є ще одне покращення: ми не лише шукаємо схожі тексти, але й будуємо <b>граф знань</b> (Knowledge Graph) — наприклад, що «амоксицилін → лікує → отит у собак». Це дозволяє відповідати на складні питання типу «всі ліки, які лікують отит» — там, де звичайний пошук пропускає.</p>
+      </div>
+    </section>
+
+    <!-- 3. TECH STACK -->
+    <section id="tech-stack">
+      <h2><span class="num">3</span>Технології під капотом</h2>
+      <p>Зрозуміти всі деталі необов’язково, але корисно знати, що саме робить кожен компонент. Натисніть на категорію щоб дізнатися більше.</p>
+
+      <div class="tabs" id="techTabs">
+        <button class="active" data-tab="t-parse">Парсинг PDF</button>
+        <button data-tab="t-chunk">Чанкування</button>
+        <button data-tab="t-embed">Ембедінги</button>
+        <button data-tab="t-store">Сховища</button>
+        <button data-tab="t-llm">LLM-агент</button>
+        <button data-tab="t-graph">Граф знань</button>
+      </div>
+
+      <div class="tab-panel active" data-panel="t-parse">
+        <h4>Як ми перетворюємо PDF у структурований текст</h4>
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-title">📄 Docling (IBM)</div>
+            <p>Сучасний інструмент розпізнавання структури PDF — розрізняє заголовки, абзаци, таблиці, підписи до зображень. Краще за стандартні бібліотеки бачить структуру книги.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">👁 Tesseract OCR (eng+ukr)</div>
+            <p>Якщо PDF — це відскановані сторінки (просто картинки), Docling викликає OCR щоб «прочитати» текст. Підтримуються англійська та українська мови.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">🖼 pdftoppm</div>
+            <p>Перетворює сторінки PDF у PNG-зображення з роздільністю 110 DPI. Ці картинки бачите ви в інтерфейсі Parse Review (ліва панель — «оригінал»).</p>
+          </div>
+          <div class="card">
+            <div class="card-title">🤖 VLM (Vision Language Model)</div>
+            <p>Опціонально: дивиться на складні сторінки (дерева рішень, протоколи) і витягує JSON-структуру. Використовується для блоків типу «процедура», «матриця», «дозування».</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="t-chunk">
+        <h4>Розбиття тексту на «чанки»</h4>
+        <p><b>LangChain Text Splitters</b> — нарізає розпарсений документ на шматки ~1000 символів. Розриви робить по природним межам: спочатку по заголовках, потім по абзацах, потім по реченнях.</p>
+        <p>Для ветеринарних книжок ми додали <b>спеціальні роздільники</b>: розпізнаємо межі між «протоколами» (Step 1, Step 2) і таблицями дозувань — щоб одна процедура не розривалась навпіл.</p>
+      </div>
+
+      <div class="tab-panel" data-panel="t-embed">
+        <h4>Перетворення тексту в числа</h4>
+        <p><b>multilingual-e5-large</b> — нейронна модель від Microsoft, яка переводить речення у вектор з 1024 чисел. Магія в тому, що схожі за значенням речення мають близькі вектори — навіть якщо вони на різних мовах!</p>
+        <p>Наприклад, «доза амоксициліну для кота» та «amoxicillin dose for feline patient» опиняться поряд у векторному просторі.</p>
+        <pre><code>"Доза амоксициліну: 11 мг/кг" → [0.231, -0.842, 0.115, …, 0.077]
+                                  └── 1024 числа ──┘</code></pre>
+      </div>
+
+      <div class="tab-panel" data-panel="t-store">
+        <h4>Де ми зберігаємо дані</h4>
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-title">🐘 PostgreSQL</div>
+            <p>Реляційна БД — зберігає документи, чанки, метадані, історію валідацій. Це «джерело правди» для всіх атрибутів.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">🎨 ChromaDB</div>
+            <p>Векторна БД — зберігає 1024-вимірні ембедінги чанків. Швидко знаходить «схожі» уривки за косинусною близькістю.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">⚡ Redis</div>
+            <p>Брокер черги задач — координує фонових працівників (Celery): хто парсить PDF, хто рахує ембедінги.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">🕸 Neo4j (Phase 3)</div>
+            <p>Графова БД — зберігає зв’язки <code>Препарат → ЛІКУЄ → Хворобу</code>. Дозволяє багатокрокові запити.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="t-llm">
+        <h4>Хто формулює відповіді</h4>
+        <p><b>LangGraph агент</b> із багатокроковою логікою:</p>
+        <ol>
+          <li>Класифікує запитання — це фактологія, визначення, список чи складне багатокрокове?</li>
+          <li>Обирає стратегію пошуку (вектор / граф / гібрид)</li>
+          <li>Перевіряє, чи знайдена інформація справді стосується запитання (<b>grounding validation</b>)</li>
+          <li>Формулює відповідь з цитатами або відмовляє: <i>«Інформація відсутня у завантажених джерелах.»</i></li>
+        </ol>
+      </div>
+
+      <div class="tab-panel" data-panel="t-graph">
+        <h4>Знання як граф (Phase 3)</h4>
+        <p>На основі метаданих чанків ми будуємо граф у Neo4j: вузли — це <b>Препарати, Хвороби, Види тварин, Топіки</b>, а ребра — це відношення між ними (<code>INDICATED_FOR</code>, <code>CONTRAINDICATED_IN</code>, <code>DOSED_AS</code> тощо).</p>
+        <p>Гібридний пошук <b>U-Retrieval</b> — паралельно шукаємо у векторі та графі, потім об’єднуємо результати. Це покращило точність багатокрокових запитів на <b>+23.8 пп</b> (Phase 3 benchmark).</p>
+      </div>
+    </section>
+
+    <!-- 4. PIPELINE OVERVIEW -->
+    <section id="pipeline">
+      <h2><span class="num">4</span>Загальний конвеєр обробки</h2>
+      <p>Документ проходить 8 етапів від завантаження до бази знань. Натисніть на кожен крок щоб побачити деталі.</p>
+
+      <div class="pipeline" id="pipeline">
+        <div class="pipe-step active" data-step="0"><span class="icon">📤</span><div class="label">Upload</div><div class="sub">Завантаження</div></div>
+        <div class="pipe-step" data-step="1"><span class="icon">🔧</span><div class="label">Parse</div><div class="sub">Розпізнавання</div></div>
+        <div class="pipe-step" data-step="2"><span class="icon">🔍</span><div class="label">Review</div><div class="sub">Перевірка</div></div>
+        <div class="pipe-step" data-step="3"><span class="icon">🚪</span><div class="label">Gate</div><div class="sub">Підтвердження</div></div>
+        <div class="pipe-step" data-step="4"><span class="icon">✂️</span><div class="label">Chunk</div><div class="sub">Нарізання</div></div>
+        <div class="pipe-step" data-step="5"><span class="icon">🏷</span><div class="label">Enrich</div><div class="sub">Метадані</div></div>
+        <div class="pipe-step" data-step="6"><span class="icon">✅</span><div class="label">Validate</div><div class="sub">Затвердження</div></div>
+        <div class="pipe-step" data-step="7"><span class="icon">🚀</span><div class="label">Push</div><div class="sub">У базу знань</div></div>
+      </div>
+      <div class="pipe-detail" id="pipeDetail"></div>
+
+      <h3>Статуси документа на цьому шляху</h3>
+      <div class="legend">
+        <div class="legend-item"><span class="status-pill sp-pending">pending</span> Створено, чекає в черзі</div>
+        <div class="legend-item"><span class="status-pill sp-parsing">parsing</span> Працює розпізнавач</div>
+        <div class="legend-item"><span class="status-pill sp-parsed">parsed</span> Готовий до перевірки</div>
+        <div class="legend-item"><span class="status-pill sp-approved">parse_approved</span> Підтверджено</div>
+        <div class="legend-item"><span class="status-pill sp-chunked">chunked</span> Розрізано на чанки</div>
+        <div class="legend-item"><span class="status-pill sp-pushed">pushed</span> У ChromaDB</div>
+        <div class="legend-item"><span class="status-pill sp-failed">failed</span> Сталася помилка</div>
+      </div>
+    </section>
+
+    <!-- 5. CHUNKS -->
+    <section id="chunks">
+      <h2><span class="num">5</span>Чанки та інші елементи: що це таке?</h2>
+
+      <h3>📦 Чанк — найважливіше поняття</h3>
+      <div class="card tint-info">
+        <p><b>Чанк</b> (англ. <i>chunk</i> — «шматок») — це маленький фрагмент тексту з книги, ~500–1500 символів, який має <b>самостійний зміст</b>. Чанк — це найдрібніша одиниця знань, яку RAG-агент може «дістати» з бази.</p>
+      </div>
+
+      <p><b>Чому ми ріжемо на шматки?</b> Векторна модель найкраще працює на коротких текстах (1–3 абзаци). Якщо завантажити в неї всю книгу одним вектором — вийде «середня температура по лікарні», нічого корисного не знайдеш.</p>
+
+      <h4>Приклад: як виглядає чанк всередині</h4>
+      <div class="chunk-vis">
+        <div class="chunk-block c-text">
+          <div class="meta">📄 chunk #42 · page 287 · type: text · validation: <span class="badge b-ok">approved</span></div>
+          <b>heading_path:</b> ["Розділ 5: Антибіотики", "5.3 Пеніциліни", "Амоксицилін"]<br>
+          <b>text:</b> "Амоксицилін показаний при лікуванні інфекцій верхніх дихальних шляхів у собак і котів. Звичайна доза становить 10–20 мг/кг кожні 8–12 годин перорально…"<br>
+          <b>metadata:</b> { species: ["dog", "cat"], drugs: ["amoxicillin"], topics: ["antibiotics", "respiratory"] }<br>
+          <b>source_hash:</b> sha256:a7f3...8b2 (унікальний відбиток тексту)
+        </div>
+      </div>
+
+      <h3>🧩 З чого складається чанк</h3>
+      <table>
+        <thead><tr><th>Поле</th><th>Що це</th><th>Навіщо</th></tr></thead>
+        <tbody>
+          <tr><td><code>text</code></td><td>Сам текст шматка</td><td>Це показується агентом у відповіді</td></tr>
+          <tr><td><code>page_start / page_end</code></td><td>Сторінки в оригінальному PDF</td><td>Для цитування: «с. 287–288»</td></tr>
+          <tr><td><code>heading_path</code></td><td>Ієрархія заголовків над чанком</td><td>Для контексту й цитування</td></tr>
+          <tr><td><code>content_type</code></td><td>text / table / image_caption / protocol</td><td>Різні типи обробляються інакше</td></tr>
+          <tr><td><code>source_hash</code></td><td>SHA-256 від тексту</td><td>Відстеження дублікатів</td></tr>
+          <tr><td><code>validation_status</code></td><td>Статус перевірки куратором</td><td>Лише <b>approved</b> йдуть у базу!</td></tr>
+          <tr><td><code>metadata.species</code></td><td>Види тварин (dog, cat, …)</td><td>Refusal — не екстраполюємо дози між видами</td></tr>
+          <tr><td><code>metadata.drugs</code></td><td>Згадані препарати</td><td>Для графа знань</td></tr>
+          <tr><td><code>metadata.topics</code></td><td>Теми (anti­biotics, surgery…)</td><td>Фільтрація та групування</td></tr>
+        </tbody>
+      </table>
+
+      <h3>📑 Інші елементи в системі</h3>
+
+      <div class="acc">
+        <div class="acc-head">📄 <b style="margin-left:6px">Документ</b> &mdash; це ваш PDF-файл</div>
+        <div class="acc-body">
+          <p>Документ — це завантажений вами PDF (книга, посібник, стаття). Він має <b>назву</b> (title), <b>мову</b> (en / uk / mixed), <b>статус</b> у конвеєрі. Один документ дає десятки–тисячі чанків.</p>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">📃 <b style="margin-left:6px">Сторінка (Page)</b> &mdash; одна фізична сторінка PDF</div>
+        <div class="acc-body">
+          <p>Кожен PDF складається зі сторінок. Для кожної сторінки система зберігає: PNG-зображення, розпарсений markdown, список «елементів» на сторінці, статус (ok / warning / error).</p>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">🧱 <b style="margin-left:6px">Елемент (Element)</b> &mdash; одна структурна одиниця на сторінці</div>
+        <div class="acc-body">
+          <p>Сторінка містить <b>елементи</b>: заголовки, абзаци, таблиці, картинки, підписи. Кожен елемент має тип (<a href="#blocks">«блок Docling»</a>) і роль (<a href="#roles">«контент-роль»</a>). Це найдрібніша одиниця, з якою ви як куратор працюєте під час перевірки парсингу.</p>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">🏷 <b style="margin-left:6px">Метадані (Metadata)</b> &mdash; ярлики, які допомагають фільтрувати</div>
+        <div class="acc-body">
+          <p>Метадані — це описова інформація <i>про</i> чанк: для якого виду тварини, які препарати згадуються, до якої теми належить. Ви можете додавати їх вручну на сторінці Chunks Review.</p>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">✅ <b style="margin-left:6px">Валідація (Validation)</b> &mdash; рішення куратора щодо якості чанка</div>
+        <div class="acc-body">
+          <p>Це запис: «Я, куратор Іван, переглянув чанк #42 і вважаю, що його доза амоксициліну правильна» (status=approved, kind=dosage). Один чанк може мати кілька валідацій різних типів.</p>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">🎯 <b style="margin-left:6px">Ембедінг (Embedding)</b> &mdash; чанк у вигляді вектора</div>
+        <div class="acc-body">
+          <p>Числове представлення чанка — 1024 числа, які кодують зміст тексту. Створюється автоматично при пуші в ChromaDB. Ви ці числа не бачите, але саме за ними працює пошук.</p>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">📚 <b style="margin-left:6px">Корпус</b> &mdash; ваша вся колекція знань</div>
+        <div class="acc-body">
+          <p>Корпус — це сукупність <b>усіх затверджених чанків з усіх документів</b>, які лежать у ChromaDB. Це та база, з якої агент дістає відповіді.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. BLOCKS -->
+    <section id="blocks">
+      <h2><span class="num">6</span>Типи блоків: що це, коли який використовувати</h2>
+      <p>Коли Docling парсить сторінку, він присвоює кожному елементу один із 15 <b>типів блоку</b>. Іноді він помиляється — наприклад, плутає заголовок з абзацом. Ваше завдання як куратора — поправити це через випадаючий список <code>[paragraph ▾]</code> поряд із елементом.</p>
+
+      <h3>🟢 Блоки тіла документа (Body content)</h3>
+      <p>Ці блоки <b>несуть корисну інформацію</b> для RAG. Вони потрапляють у чанки.</p>
+      <div class="block-grid">
+        <div class="block-card body"><div class="ico">📝</div><div class="name">paragraph</div><div class="role">Body</div><div class="desc">Звичайний абзац тексту. Найчастіший тип. <b>Коли:</b> простий читабельний текст без особливих властивостей.</div></div>
+        <div class="block-card body"><div class="ico">📄</div><div class="name">text</div><div class="role">Body</div><div class="desc">Більш загальний контейнер тексту. <b>Коли:</b> уривок, що не схожий на абзац (наприклад, підпис під формулою).</div></div>
+        <div class="block-card body"><div class="ico">🔠</div><div class="name">title</div><div class="role">Body / Heading</div><div class="desc">Назва документа або великого розділу. <b>Коли:</b> найбільший шрифт, єдиний на сторінці.</div></div>
+        <div class="block-card body"><div class="ico">📌</div><div class="name">section_header</div><div class="role">Body / Heading</div><div class="desc">Підзаголовок розділу. <b>Коли:</b> «5.3 Пеніциліни», «Diagnostic approach». Створює рівень в heading_path.</div></div>
+        <div class="block-card body"><div class="ico">📋</div><div class="name">list</div><div class="role">Body</div><div class="desc">Контейнер списку (маркованого / нумерованого). <b>Коли:</b> Docling розпізнав декілька пунктів як одне ціле.</div></div>
+        <div class="block-card body"><div class="ico">•</div><div class="name">list_item</div><div class="role">Body</div><div class="desc">Окремий пункт списку. <b>Коли:</b> один пункт виглядає як цілий елемент.</div></div>
+        <div class="block-card body"><div class="ico">🖼💬</div><div class="name">caption</div><div class="role">Body</div><div class="desc">Підпис під картинкою / таблицею («Fig. 5.2: Heart anatomy»). <b>Коли:</b> короткий пояснювальний текст біля медіа.</div></div>
+        <div class="block-card body"><div class="ico">¹</div><div class="name">footnote</div><div class="role">Body</div><div class="desc">Виноска внизу сторінки. <b>Коли:</b> маленький шрифт із посиланням на джерело або уточненням.</div></div>
+        <div class="block-card body"><div class="ico">📊</div><div class="name">table</div><div class="role">Body</div><div class="desc">Таблиця даних (дозування, симптоми за видами). <b>Коли:</b> сітка з рядків і стовпців. Один з найважливіших типів!</div></div>
+      </div>
+
+      <h3>🔵 Медіа (Media)</h3>
+      <p>Зображення — Docling витягує підпис/контекст, але саме зображення в чанк не йде.</p>
+      <div class="block-grid">
+        <div class="block-card media"><div class="ico">🖼</div><div class="name">picture</div><div class="role">Media</div><div class="desc">Фотографія або ілюстрація. <b>Коли:</b> рентген, гістологія, схема анатомії. Чанк отримає лише підпис.</div></div>
+        <div class="block-card media"><div class="ico">📈</div><div class="name">chart</div><div class="role">Media</div><div class="desc">Графік / діаграма (стовпчиковий, лінійний). <b>Коли:</b> візуальне представлення числових даних.</div></div>
+      </div>
+
+      <h3>⚪ Мета / навігація (Meta / navigation)</h3>
+      <p>Ці блоки <b>не містять корисної ветеринарної інформації</b>. Зазвичай — це «шум»: номери сторінок, колонтитули, зміст. Вони <b>не йдуть у RAG</b>.</p>
+      <div class="block-grid">
+        <div class="block-card meta"><div class="ico">⬆</div><div class="name">page_header</div><div class="role">Meta</div><div class="desc">Верхній колонтитул («Розділ 5 · 287»). <b>Коли:</b> повторюється на кожній сторінці зверху.</div></div>
+        <div class="block-card meta"><div class="ico">⬇</div><div class="name">page_footer</div><div class="role">Meta</div><div class="desc">Нижній колонтитул («© BSAVA 2018»). <b>Коли:</b> повторюється внизу.</div></div>
+        <div class="block-card meta"><div class="ico">📑</div><div class="name">document_index</div><div class="role">Meta</div><div class="desc">Зміст книги / алфавітний покажчик. <b>Коли:</b> «Contents», «Index», «A: Abscess … 12».</div></div>
+        <div class="block-card meta"><div class="ico">🔗</div><div class="name">reference</div><div class="role">Meta</div><div class="desc">Бібліографічне посилання. <b>Коли:</b> «Smith J. et al. (2018). J Vet Med 45(3): 12–18.»</div></div>
+      </div>
+
+      <h3>🧭 Як визначити правильний тип — підказки</h3>
+      <div class="grid grid-2">
+        <div class="card tint-warn">
+          <div class="card-title">⚠️ Часті помилки Docling</div>
+          <ul>
+            <li><b>Підпис плутає з абзацом</b> → встановіть <code>caption</code></li>
+            <li><b>Колонтитул визначає як текст</b> → встановіть <code>page_header/footer</code></li>
+            <li><b>Список як один абзац</b> → виправте на <code>list</code></li>
+            <li><b>Таблицю розпізнав як текст</b> → перепарсити з <code>table</code> або через VLM</li>
+          </ul>
+        </div>
+        <div class="card tint-info">
+          <div class="card-title">💡 Правило великого пальця</div>
+          <ul>
+            <li>Питання: «Якщо я ставлю запит до RAG, цей текст справді корисний для відповіді?»</li>
+            <li>Так → блок типу <b>body</b></li>
+            <li>Ні (це шум сторінки) → блок типу <b>meta</b></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CONTENT ROLES -->
+    <section id="roles">
+      <h2><span class="num">7</span>Ролі контенту: що йде в RAG, а що ні</h2>
+      <p>Окрім «типу блоку Docling», кожен елемент має <b>контент-роль</b> — більш високорівневу класифікацію, яка визначає <b>чи піде елемент у RAG</b>. Її визначає автоматичний класифікатор, але ви можете перевизначити.</p>
+
+      <h3>🟢 Інформаційні ролі (йдуть у RAG)</h3>
+      <div class="block-grid">
+        <div class="block-card body"><div class="name">body_text</div><div class="role">BODY</div><div class="desc">Основний текст. <b>Приклад:</b> «Амоксицилін призначають перорально…»</div></div>
+        <div class="block-card body"><div class="name">table</div><div class="role">TABLE</div><div class="desc">Таблиця даних. <b>Приклад:</b> таблиця доз за видами.</div></div>
+        <div class="block-card body"><div class="name">protocol</div><div class="role">PROTOCOL</div><div class="desc">Покрокова процедура. <b>Приклад:</b> «Step 1: Sedate. Step 2: Intubate…»</div></div>
+        <div class="block-card body"><div class="name">faq</div><div class="role">FAQ</div><div class="desc">Питання-відповідь. <b>Приклад:</b> «Q: Can NSAIDs be given to cats? A: …»</div></div>
+        <div class="block-card body"><div class="name">clinical_note</div><div class="role">CLINICAL</div><div class="desc">Клінічна нотатка / спостереження. <b>Приклад:</b> «Clinical pearl: always check renal function before…»</div></div>
+      </div>
+
+      <h3>⚪ Мета-ролі (НЕ йдуть у RAG)</h3>
+      <div class="block-grid">
+        <div class="block-card meta"><div class="name">header_footer</div><div class="role">META</div><div class="desc">Колонтитул сторінки.</div></div>
+        <div class="block-card meta"><div class="name">page_number</div><div class="role">META</div><div class="desc">Просто номер сторінки.</div></div>
+        <div class="block-card meta"><div class="name">watermark</div><div class="role">META</div><div class="desc">Водяний знак.</div></div>
+        <div class="block-card meta"><div class="name">legal</div><div class="role">META</div><div class="desc">Юридичне попередження, copyright.</div></div>
+        <div class="block-card meta"><div class="name">toc</div><div class="role">META</div><div class="desc">Зміст.</div></div>
+        <div class="block-card meta"><div class="name">references</div><div class="role">META</div><div class="desc">Список літератури.</div></div>
+        <div class="block-card meta"><div class="name">ack</div><div class="role">META</div><div class="desc">Подяки.</div></div>
+        <div class="block-card meta"><div class="name">author_info</div><div class="role">META</div><div class="desc">Інформація про авторів.</div></div>
+        <div class="block-card meta"><div class="name">coi</div><div class="role">META</div><div class="desc">Conflict of interest.</div></div>
+        <div class="block-card meta"><div class="name">abbreviations</div><div class="role">META</div><div class="desc">Список скорочень.</div></div>
+        <div class="block-card meta"><div class="name">cover_page</div><div class="role">META</div><div class="desc">Обкладинка книги.</div></div>
+        <div class="block-card meta"><div class="name">editorial</div><div class="role">META</div><div class="desc">Редакторська передмова.</div></div>
+      </div>
+
+      <div class="demo">
+        <h4>🎮 Інтерактивно: визначте роль контенту</h4>
+        <p>Прочитайте текст і вгадайте, чи він піде в RAG. Натисніть варіант:</p>
+        <div id="roleQuiz"></div>
+      </div>
+    </section>
+
+    <!-- 8. STATUSES -->
+    <section id="statuses">
+      <h2><span class="num">8</span>Статуси: документа, сторінки, чанка</h2>
+      <p>У системі існує три рівні статусів. Не плутайте їх — вони незалежні.</p>
+
+      <h3>📄 Статус документа</h3>
+      <table>
+        <thead><tr><th>Статус</th><th>Що означає</th><th>Що ви можете робити</th></tr></thead>
+        <tbody>
+          <tr><td><span class="status-pill sp-pending">pending</span></td><td>Файл завантажено, чекає в черзі</td><td>Чекати (звичайно &lt; 1 хв)</td></tr>
+          <tr><td><span class="status-pill sp-parsing">parsing</span></td><td>Docling зараз парсить</td><td>Можна піти заварити каву ☕</td></tr>
+          <tr><td><span class="status-pill sp-parsed">parsed</span></td><td>Парсинг завершено, готовий до перевірки</td><td>Відкрити <b>Parse Review</b></td></tr>
+          <tr><td><span class="status-pill sp-pending">parse_reviewing</span></td><td>Ви розпочали перевірку сторінок</td><td>Продовжити перевірку</td></tr>
+          <tr><td><span class="status-pill sp-approved">parse_approved</span></td><td>Ви підтвердили якість парсингу 🚪</td><td>Запустити <b>Chunking</b></td></tr>
+          <tr><td><span class="status-pill sp-chunked">chunked</span></td><td>Документ розрізано на чанки</td><td>Редагувати метадані, валідувати</td></tr>
+          <tr><td><span class="status-pill sp-chunked">validated</span></td><td>Чанки провалідовано</td><td>Натиснути <b>Push to ChromaDB</b></td></tr>
+          <tr><td><span class="status-pill sp-pushed">pushed</span></td><td>Дані у ChromaDB, доступні агенту</td><td>Готово! Можна тестувати в чаті 🎉</td></tr>
+          <tr><td><span class="status-pill sp-failed">failed</span></td><td>Сталась помилка</td><td>Подивитись повідомлення помилки, спробувати <b>Re-run</b></td></tr>
+        </tbody>
+      </table>
+
+      <h3>📃 Статус сторінки (Parse Review)</h3>
+      <div class="legend">
+        <div class="legend-item"><span class="badge b-neutral">pending</span> Ще не оброблялась</div>
+        <div class="legend-item"><span class="badge b-ok">ok</span> Усе добре, нічого виправляти не треба</div>
+        <div class="legend-item"><span class="badge b-warn">warning</span> Є попередження (наприклад, низька впевненість OCR) — можна апрувнути але краще переглянути</div>
+        <div class="legend-item"><span class="badge b-err">error</span> ⚠️ Серйозна проблема — потрібен ваш коментар (reviewer_note) перш ніж пройти Gate</div>
+        <div class="legend-item"><span class="badge b-info">approved</span> Ви підтвердили цю сторінку</div>
+        <div class="legend-item"><span class="badge b-err">rejected</span> Ви відкинули цю сторінку — Gate не пропустить</div>
+      </div>
+
+      <h3>🧩 Статус валідації чанка</h3>
+      <div class="legend">
+        <div class="legend-item"><span class="badge b-neutral">pending</span> Ще ніхто не перевіряв</div>
+        <div class="legend-item"><span class="badge b-warn">needs_review</span> Підозрілий — потрібна увага</div>
+        <div class="legend-item"><span class="badge b-ok">approved</span> ✅ Затверджено — потрапить у ChromaDB</div>
+        <div class="legend-item"><span class="badge b-err">rejected</span> Відхилено — НЕ потрапить</div>
+        <div class="legend-item"><span class="badge b-err">error</span> Технічна помилка з чанком</div>
+      </div>
+
+      <div class="callout note">
+        <strong>Ключова інваріанта</strong>
+        Лише чанки зі статусом <b>approved</b> йдуть у ChromaDB. Це фундаментальна гарантія системи: агент ніколи не отримує доступу до неперевірених даних. Це називається <b>Refusal Mechanism precondition</b>.
+      </div>
+    </section>
+
+    <!-- 9. UPLOAD -->
+    <section id="upload">
+      <h2><span class="num">9</span>Як додавати матеріали (крок 1 з 5)</h2>
+      <p>Перший крок — завантажити PDF-файл ветеринарної книги, посібника або статті в систему.</p>
+
+      <ol class="seq">
+        <li>
+          <div>
+            <b>Відкрийте сторінку «Documents»</b>
+            <small>Натисніть на «Documents» у верхньому меню (або просто відкрийте <code>http://localhost:5173/documents</code>). Це стартова сторінка.</small>
+          </div>
+        </li>
+        <li>
+          <div>
+            <b>Знайдіть картку «Upload PDF»</b>
+            <small>Вона зверху сторінки, з іконкою стрілки вгору. Має три поля: Title, Language, PDF file.</small>
+          </div>
+        </li>
+        <li>
+          <div>
+            <b>Заповніть назву (Title) — обов’язково</b>
+            <small>Це людино-читабельна назва, як вона з’явиться в цитуваннях. Приклади:<br>
+            ✅ <code>BSAVA Manual of Canine Medicine</code><br>
+            ✅ <code>Ветеринарна фармакологія (Жаров, 2018)</code><br>
+            ❌ <code>book1.pdf</code> ← не зрозуміло, що це</small>
+          </div>
+        </li>
+        <li>
+          <div>
+            <b>Виберіть мову (Language)</b>
+            <small><b>EN</b> — повністю англомовний; <b>UK</b> — повністю україномовний; <b>Mixed</b> — змішаний (наприклад, англійський з українськими термінами). Це впливає на OCR — для «mixed» вмикається <code>eng+ukr</code>.</small>
+          </div>
+        </li>
+        <li>
+          <div>
+            <b>Виберіть PDF-файл</b>
+            <small>Натисніть «Обрати файл», знайдіть на комп’ютері. Приймається лише <code>.pdf</code>. Розмір показується внизу. Якщо ви ще не ввели Title, він автоматично заповниться з імені файлу — можна виправити.</small>
+          </div>
+        </li>
+        <li>
+          <div>
+            <b>Натисніть «Upload»</b>
+            <small>Файл відправляється на сервер. Поряд із кнопкою з’явиться повідомлення про прогрес. Якщо помилка — побачите червоний текст.</small>
+          </div>
+        </li>
+        <li>
+          <div>
+            <b>Дочекайтесь автоматичного парсингу</b>
+            <small>Документ з’явиться в таблиці з статусом <span class="status-pill sp-pending">pending</span> → <span class="status-pill sp-parsing">parsing</span> → <span class="status-pill sp-parsed">parsed</span>. Парсинг може зайняти 1–10 хвилин залежно від розміру PDF.</small>
+          </div>
+        </li>
+      </ol>
+
+      <div class="callout tip">
+        <strong>Порада</strong>
+        Якщо у вас велика книга (500+ сторінок), краще нарізати її на окремі розділи перед завантаженням — так перевірка стане керованою. Альтернативно, завантажте цілий файл і фільтруйте сторінки в Parse Review за статусом «error» / «warning».
+      </div>
+
+      <div class="callout warn">
+        <strong>Безпечні правила завантаження</strong>
+        Не завантажуйте: PDF з паролем; PDF з захистом друку (Docling не зможе прочитати); файли &gt;200 MB; зіскановані PDF без OCR-шару — парсер пропустить через Tesseract, але якість може бути низькою.
+      </div>
+    </section>
+
+    <!-- 10. PARSE REVIEW -->
+    <section id="parse-review">
+      <h2><span class="num">10</span>Як перевіряти парсинг (крок 2 з 5)</h2>
+      <p>Це <b>найвідповідальніший</b> крок. Тут ви ловите помилки, які зробив автоматичний парсер. Кожна помилка тут — це майбутня помилкова відповідь агента.</p>
+
+      <h3>🎯 Мета цього кроку</h3>
+      <ol>
+        <li>Переконатись, що текст справді розпізнано (а не «всі літери розсипались»)</li>
+        <li>Виправити неправильно класифіковані елементи (наприклад, заголовок як абзац)</li>
+        <li>Виключити сміттєві елементи (колонтитули, водяні знаки)</li>
+        <li>Помітити сторінки, які потрібно перепарсити (низька OCR-впевненість)</li>
+      </ol>
+
+      <h3>🖥 Інтерфейс Parse Review — що ви побачите</h3>
+      <div class="card">
+        <p>Відкривши сторінку <code>/documents/{id}/parse-review</code>, ви побачите три головні зони:</p>
+        <ol>
+          <li><b>PageNavigator (вгорі)</b> — горизонтальна стрічка зі всіма сторінками. Кольори показують статус кожної. Натиснувши на сторінку — переходите до неї.</li>
+          <li><b>PageDiffViewer (центр)</b> — дві колонки: <i>зліва</i> оригінальний PNG сторінки, <i>справа</i> — розпарсений текст (вкладки «Parsed text» / «Elements»).</li>
+          <li><b>Бічні панелі</b> — Content Classification (статистика ролей), Region Hints (підказки), VLM Panel (виклик зорового моделювача), Parse Report Summary (зведений звіт).</li>
+        </ol>
+      </div>
+
+      <h3>👣 Покроковий процес перевірки</h3>
+      <ol class="seq">
+        <li><div>
+          <b>Подивіться на PageNavigator</b>
+          <small>Якщо всі сторінки зелені (ok) — швидко прогорніть для впевненості. Якщо є жовті (warning) або червоні (error) — натисніть фільтр <code>?status=error,warning</code> і займіться лише ними.</small>
+        </div></li>
+        <li><div>
+          <b>Відкрийте першу проблемну сторінку</b>
+          <small>Натисніть на сторінку в навігаторі. Подивіться на ліву колонку (оригінал) і праву (як розпізнано). Текст справа має <b>читатися як на оригіналі</b>.</small>
+        </div></li>
+        <li><div>
+          <b>Перемкніться на вкладку «Elements»</b>
+          <small>Це детальний режим: бачите КОЖЕН елемент окремо, з його типом блоку (<code>[paragraph]</code>, <code>[table]</code>…) і роллю (<span class="badge b-ok">BODY</span>, <span class="badge b-neutral">META</span>). Тут можна виправляти типи блоків.</small>
+        </div></li>
+        <li><div>
+          <b>Перевірте OCR-плашку</b>
+          <small>Якщо вгорі справа є оранжевий бейдж <b>«OCR used»</b> — текст витягали з картинки. Особливо уважно перевірте якість тексту: можуть бути помилки розпізнавання (літера «о» замість «0», переплутані символи).</small>
+        </div></li>
+        <li><div>
+          <b>Виправте неправильні типи блоків</b>
+          <small>Поряд із кожним елементом є кнопка з квадратними дужками: <code>[paragraph ▾]</code>. Натисніть → випадаюче меню з усіма типами (Body / Media / Meta). Виберіть правильний. Можете поставити галочку «Create correction rule» — система запам’ятає це виправлення і автоматично застосує на майбутні документи.</small>
+        </div></li>
+        <li><div>
+          <b>Виключіть сміттєві елементи з RAG</b>
+          <small>Зліва від кожного елемента є <b>чекбокс</b> («include in chunks»). Зніміть його, щоб елемент НЕ потрапив у чанки. Дуже корисно для повторюваних колонтитулів і знаків ©.</small>
+        </div></li>
+        <li><div>
+          <b>Перепарсіть окремий елемент (за потреби)</b>
+          <small>Якщо таблиця погано розпізнана, можна натиснути кнопку «🔄 Re-parse» поряд із нею — Docling спробує ще раз з іншими настройками. Особливо корисно для складних таблиць дозувань.</small>
+        </div></li>
+        <li><div>
+          <b>Дайте підтвердження або відхилення сторінці</b>
+          <small>Для сторінок зі статусом <span class="badge b-err">error</span> ОБОВ’ЯЗКОВО додайте <b>reviewer_note</b> (короткий коментар, чому ви її лишаєте або відхиляєте). Без коментаря Gate не пропустить.</small>
+        </div></li>
+        <li><div>
+          <b>Перевірте Content Classification</b>
+          <small>Внизу сторінки є картка зі статистикою ролей: скільки <code>body_text</code>, скільки <code>page_header</code>… Якщо бачите забагато елементів з низькою впевненістю — це сигнал, що класифікатор сумнівається.</small>
+        </div></li>
+        <li><div>
+          <b>Викличте VLM для складних сторінок (опціонально)</b>
+          <small>VLM Panel дозволяє відправити сторінку зорому моделі — вона спробує витягнути JSON-структуру (дерево рішень, протокол, матриця). Корисно для нестандартних розкладок.</small>
+        </div></li>
+      </ol>
+
+      <h3>🎨 Підказки та хитрощі</h3>
+      <div class="grid grid-2">
+        <div class="card tint-info">
+          <div class="card-title">🔍 Zoom і фокус</div>
+          <p>На PNG-зображенні можна <b>Ctrl + scroll</b> для зуму. Кнопка «Fit» повертає до розміру за замовчуванням.</p>
+        </div>
+        <div class="card tint-info">
+          <div class="card-title">📋 Bulk exclude</div>
+          <p>У вкладці «Elements» є кнопка <b>«Exclude all»</b> — позначає всі елементи сторінки як «не йти в RAG». Корисно для службових сторінок (титул, copyright).</p>
+        </div>
+        <div class="card tint-info">
+          <div class="card-title">🎯 Region Hints</div>
+          <p>Можна виділити прямокутник на PNG-зображенні — система спробує розпізнати лише цю область. Корисно для діаграм всередині тексту.</p>
+        </div>
+        <div class="card tint-info">
+          <div class="card-title">📏 Reviewer override</div>
+          <p>Якщо ви вручну змінили тип/виключення елемента — поряд з’явиться позначка «overridden». Це означає, що ваше рішення матиме пріоритет над автоматичним.</p>
+        </div>
+      </div>
+
+      <h3>🚪 Approve Gate — пройти контроль</h3>
+      <div class="callout warn">
+        <strong>Що перевіряє Approve Gate</strong>
+        Натиснувши кнопку «Approve Parsing» (вона з’являється на сторінці документа), система перевіряє три інваріанти:
+        <ol>
+          <li>Статус документа має бути <code>parsed</code> або <code>parse_reviewing</code></li>
+          <li>Кожна сторінка зі статусом <b>error</b> має мати <b>reviewer_note</b> (ваш коментар)</li>
+          <li>Жодна сторінка не повинна бути в статусі <b>rejected</b></li>
+        </ol>
+        Якщо хоч одна умова не виконана — Gate видасть помилку <b>409</b> зі списком блокуючих сторінок.
+      </div>
+
+      <p>Після успішного проходження Gate статус документа стане <span class="status-pill sp-approved">parse_approved</span>, і відкриється кнопка «Run Chunking».</p>
+    </section>
+
+    <!-- 11. CHUNKS REVIEW -->
+    <section id="chunks-review">
+      <h2><span class="num">11</span>Чанкування і метадані (крок 3 з 5)</h2>
+      <p>Після Approve Gate система автоматично нарізає документ на чанки. Тепер ваше завдання — оглянути ці чанки, додати метадані (вид тварини, препарати, теми) і перевірити їхню коректність.</p>
+
+      <h3>✂️ Як запустити чанкування</h3>
+      <p>Якщо документ у статусі <code>parse_approved</code>, на сторінці <b>Chunks Review</b> з’явиться кнопка <b>«Run chunking»</b>. Для документів &lt; 50 сторінок — це синхронна операція (5–15 сек), для більших — фонова задача.</p>
+
+      <h3>🖥 Сторінка Chunks Review — структура</h3>
+      <ul>
+        <li><b>Зведення (Summary tiles)</b> — кількість чанків кожного статусу: Total, Approved, Pending, Needs review, Rejected/error</li>
+        <li><b>Фільтри</b> — за типом контенту (text/table/image_caption/protocol) і за статусом валідації</li>
+        <li><b>Таблиця чанків</b> — кожен рядок з номером, типом, сторінкою, текстом, ієрархією заголовків, статусом валідації, метаданими (види)</li>
+        <li><b>Дії на чанку</b> — Edit metadata (✏️), Validate (🛡), View structure (для structured chunks)</li>
+      </ul>
+
+      <h3>🏷 Редагування метаданих чанка</h3>
+      <p>Натиснувши на іконку ✏️ поряд з чанком, ви відкриваєте діалог з трьома вкладками:</p>
+
+      <div class="acc">
+        <div class="acc-head"><b>Вкладка «Basic»</b> &mdash; основні метадані</div>
+        <div class="acc-body">
+          <ul>
+            <li><b>Species</b> — види тварин, яких стосується чанк. Натисніть на ярлик щоб увімкнути / вимкнути (cat, dog, rabbit, …). <b>Не плутайте</b>: якщо чанк про «дозу для кота», лишайте лише <code>cat</code>. Це критично — система не екстраполює дози між видами!</li>
+            <li><b>Topics</b> — вільні теги через кому: <code>pharmacology, emergency, surgery</code></li>
+            <li><b>Confidence</b> — слайдер 0–1. Значення нижче 0.5 — чанк не дійде до основного збору (його буде відфільтровано). Поставте 1.0 для перевіреної вручну інформації.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head"><b>Вкладка «Drugs &amp; Dosages»</b> &mdash; згадані препарати</div>
+        <div class="acc-body">
+          <ul>
+            <li>Натисніть <b>«+ Add drug»</b> для кожного препарату в чанку</li>
+            <li><b>name_en</b> — англійська назва, наприклад <code>amoxicillin</code></li>
+            <li><b>name_uk</b> — українська назва, наприклад <code>амоксицилін</code></li>
+            <li><b>category</b> — категорія (antibiotic, NSAID, sedative…)</li>
+            <li><b>mentioned_as</b> — в якому контексті: <code>indication</code> (показання), <code>contraindication</code> (протипоказання), <code>dosage</code> (доза), <code>interaction</code> (взаємодія), <code>side_effect</code> (побічний ефект)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head"><b>Вкладка «Conditions &amp; Relations»</b> &mdash; для графа знань (Phase 3)</div>
+        <div class="acc-body">
+          <p>Заборонено для ручного редагування в Phase 1 — заповнюється автоматично через скрипт <code>make auto-tag-relations</code>. У майбутньому тут будуть видимі ребра графа (drug → INDICATED_FOR → condition).</p>
+        </div>
+      </div>
+
+      <h3>🔄 Перезапуск чанкування (Re-chunk)</h3>
+      <div class="callout warn">
+        <strong>Коли потрібно перезапустити</strong>
+        Кнопка <b>«Re-run chunking»</b> доступна, якщо документ уже почанковано. Натиснення ВИДАЛИТЬ усі поточні чанки разом із валідаціями, і регенерує з останнього <code>parsed.json</code>.<br><br>
+        <b>Коли користуватись:</b>
+        <ul>
+          <li>Ви змінили багато типів блоків у Parse Review</li>
+          <li>Розробник оновив код парсера (наприклад, додав footnote unfold)</li>
+          <li>Якщо документ уже в стані <b>pushed</b> — після rerun не забудьте натиснути <b>Push to Chroma</b> повторно, інакше у ChromaDB лишаться старі ID.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 12. VALIDATION -->
+    <section id="validation">
+      <h2><span class="num">12</span>Як утверджувати чанки (крок 4 з 5)</h2>
+      <p>Це <b>центральна перевірка</b>. Без валідації жоден чанк не потрапить у RAG. Це гарантія, що агент ніколи не дасть користувачу несхвалену інформацію.</p>
+
+      <h3>🛡 Як виглядає валідація</h3>
+      <p>Натиснувши на іконку <b>щита</b> поряд з чанком (на сторінці Chunks Review), відкриється діалог з 4 полями:</p>
+
+      <table>
+        <thead><tr><th>Поле</th><th>Значення</th><th>Коли яке обирати</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><b>Kind</b><br>(тип валідації)</td>
+            <td>
+              <span class="badge b-info">general</span> — загальна перевірка<br>
+              <span class="badge b-warn">dosage</span> — перевірка дози ліків<br>
+              <span class="badge b-err">contraindication</span> — перевірка протипоказань
+            </td>
+            <td>Якщо чанк містить інформацію про дозування — обирайте <b>dosage</b> і ретельно звіряйте з еталоном (Plumb’s, BSAVA Formulary).</td>
+          </tr>
+          <tr>
+            <td><b>Status</b><br>(вердикт)</td>
+            <td>
+              <span class="badge b-ok">approved</span> — затверджено<br>
+              <span class="badge b-warn">needs_review</span> — потребує другої думки<br>
+              <span class="badge b-err">rejected</span> — відхилено<br>
+              <span class="badge b-err">error</span> — технічна помилка
+            </td>
+            <td>Якщо все добре → <b>approved</b>. Якщо сумніваєтесь → <b>needs_review</b> і додайте коментар.</td>
+          </tr>
+          <tr><td><b>Note</b><br>(коментар)</td><td>Вільний текст</td><td>Обов’язково для не-approved! Наприклад: «Дозу 22 мг/кг звірено з Plumb’s 10-е вид., с. 412».</td></tr>
+          <tr><td><b>Reviewer</b><br>(хто перевірив)</td><td>Ім’я / нік</td><td>За замовчуванням <code>reviewer</code>. Бажано — ваше ім’я, для аудит-трейлу.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>🚦 Логіка статусу чанка</h3>
+      <p>Чанк може мати кілька валідацій різних типів — система зберігає <b>останню</b> для кожного <code>kind</code>, і обчислює узагальнений <code>validation_status</code> чанка:</p>
+      <ul>
+        <li>Якщо є хоч одна <b>rejected</b> або <b>error</b> валідація → статус <b>rejected</b>/<b>error</b></li>
+        <li>Якщо є <b>needs_review</b> → статус <b>needs_review</b></li>
+        <li>Якщо всі <b>approved</b> → статус <b>approved</b> ✅</li>
+      </ul>
+
+      <h3>⚡ Validate All — масове затвердження</h3>
+      <div class="callout danger">
+        <strong>⚠️ Тільки для тестування / демо</strong>
+        Кнопка <b>«Validate all»</b> вгорі сторінки Chunks Review апрувить ВСІ чанки одним натиском. <b>Не використовуйте на бойових даних!</b> Це пропускає індивідуальну перевірку доз і метаданих. Призначено лише для швидкого демонстраційного запуску.<br><br>
+        Чанки вже зі статусом <b>rejected</b> / <b>error</b> зберігають свій вердикт.
+      </div>
+
+      <h3>✅ Чек-лист затвердження чанка</h3>
+      <div class="card tint-ok">
+        <ol>
+          <li>Прочитав текст чанка — він зрозумілий, не обірваний на півслові</li>
+          <li>Перевірив <code>heading_path</code> — він відображає реальну ієрархію книги</li>
+          <li>Сторінки <code>page_start</code> / <code>page_end</code> правильні</li>
+          <li>Додав <code>species</code> — лише ті види, до яких справді стосується</li>
+          <li>Якщо є дози — звірив з оригіналом, виставив <code>kind=dosage</code></li>
+          <li>Додав <code>drugs</code> у метаданих (для графа знань)</li>
+          <li>Якщо є протиріччя з іншою книгою — додав до Note, виставив <code>needs_review</code></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 13. PUSH -->
+    <section id="push">
+      <h2><span class="num">13</span>Відправка в ChromaDB (крок 5 з 5)</h2>
+      <p>Фінальний крок: затверджені чанки потрапляють у векторну базу і стають доступними для агента.</p>
+
+      <h3>🚀 Як це працює</h3>
+      <ol class="steps">
+        <li><b>Натисніть «Push to ChromaDB»</b><br><small>На сторінці документа або на банері внизу Chunks Review.</small></li>
+        <li><b>Система фільтрує</b><br><small>worker-embedding обирає лише чанки з <code>validation_status='approved'</code>. Інші <b>пропускаються</b>.</small></li>
+        <li><b>Обчислюються ембедінги</b><br><small>Для кожного чанка модель <code>multilingual-e5-large</code> генерує 1024-вимірний вектор.</small></li>
+        <li><b>Upsert у ChromaDB</b><br><small>Вектори і метадані (validation_status, confidence, species, heading_path, page_start, page_end, document_id) записуються у колекцію <code>vetdoc_staging</code>.</small></li>
+        <li><b>Записується IngestionRun</b><br><small>Журнал: скільки запушено, скільки пропущено, статус DONE / FAILED.</small></li>
+      </ol>
+
+      <h3>📊 Сторінка Push — що ви бачите</h3>
+      <ul>
+        <li><b>Refusal Mechanism summary</b> — три великих лічильника: Total / Approved (will push) / Skipped</li>
+        <li><b>Кнопка Push</b> — активна лише якщо approvedCount &gt; 0</li>
+        <li><b>Ingestion runs</b> — історія усіх пушів цього документа: статус, скільки чанків, час старту/завершення</li>
+      </ul>
+
+      <div class="callout tip">
+        <strong>Що означає «Skipped»</strong>
+        Це кількість чанків, які НЕ потрапили в Chroma — бо їхній статус не <code>approved</code>. Це нормально і захищає базу від невалідних даних.
+      </div>
+
+      <h3>🎉 Що далі — після пушу</h3>
+      <p>Документ переходить у статус <span class="status-pill sp-pushed">pushed</span>. Тепер:</p>
+      <ul>
+        <li>Чанки доступні в чаті (вкладка «Chat»)</li>
+        <li>Можна <a href="#chat">тестувати запити до агента</a></li>
+        <li>Якщо є Phase 3 — запустіть <code>make auto-tag-relations</code> і <code>make graph-rebuild</code> для оновлення графа знань</li>
+      </ul>
+    </section>
+
+    <!-- 14. STRUCTURED CONTENT -->
+    <section id="structured">
+      <h2><span class="num">14</span>Структурований контент: коли який тип</h2>
+      <p>Деякі сторінки містять структуровану інформацію, яку звичайний текстовий чанк погано передає. Наприклад, дерево рішень або таблиця дозування з умовами. Для них система пропонує <b>8 типів структурованих чанків</b> (master + child), які витягуються через VLM (Vision Language Model).</p>
+
+      <h3>📑 8 типів структурованого контенту</h3>
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title">🌳 decision_tree</div>
+          <p><b>Дерево рішень.</b> Питання → так/ні → наступне питання → результат. <b>Коли:</b> алгоритми діагностики, «if/then» логіка.</p>
+          <p><small><b>Приклад:</b> «Чи є гіпертермія? → Так → Чи &gt;40°C? → Так → Виставити крапельницю»</small></p>
+        </div>
+        <div class="card">
+          <div class="card-title">📋 procedure</div>
+          <p><b>Покрокова процедура.</b> Передумови → Кроки 1, 2, 3 → Критерії завершення. <b>Коли:</b> хірургічні протоколи, реанімаційні алгоритми.</p>
+          <p><small><b>Приклад:</b> Step 1: Sedate. Step 2: Intubate. Step 3: Maintain anesthesia…</small></p>
+        </div>
+        <div class="card">
+          <div class="card-title">🔲 matrix</div>
+          <p><b>Матриця / таблиця.</b> Рядки × стовпці = клітинки. <b>Коли:</b> таблиці доз за видами, симптоми за стадіями захворювання.</p>
+          <p><small><b>Приклад:</b> рядки=species (cat, dog), стовпці=disease (mild, severe), клітинки=dose</small></p>
+        </div>
+        <div class="card">
+          <div class="card-title">💊 conditional_dosing</div>
+          <p><b>Дозування з умовами.</b> Базова доза + модифікатори (якщо нирки → знизити на 50%). <b>Коли:</b> ліки з варіацією дози за станом пацієнта.</p>
+          <p><small><b>Приклад:</b> Amoxicillin 11 mg/kg q12h PO; if renal failure: reduce to 50%</small></p>
+        </div>
+        <div class="card">
+          <div class="card-title">🩺 differential</div>
+          <p><b>Диференційна діагностика.</b> Симптом → список можливих діагнозів з імовірністю (high/medium/low). <b>Коли:</b> «Causes of vomiting in cats».</p>
+          <p><small><b>Приклад:</b> «Lethargy in dog»: high — anemia; medium — endocarditis; low — borreliosis</small></p>
+        </div>
+        <div class="card">
+          <div class="card-title">📈 correlation</div>
+          <p><b>Кореляція.</b> Тригер → ефект на параметр (↑/↓/=). <b>Коли:</b> патофізіологія («ниркова недостатність → гіперкаліємія ↑»).</p>
+          <p><small><b>Приклад:</b> trigger=hypothyroidism; effects: T4 ↓ (&lt;1 µg/dL), cholesterol ↑</small></p>
+        </div>
+        <div class="card">
+          <div class="card-title">🔄 life_cycle</div>
+          <p><b>Життєвий цикл.</b> Стадії + переходи між ними. <b>Коли:</b> паразитологія (життєвий цикл Dirofilaria immitis).</p>
+          <p><small><b>Приклад:</b> egg → larva (in soil 14d) → adult (in heart) → microfilaria (in blood)</small></p>
+        </div>
+        <div class="card">
+          <div class="card-title">🌍 geographic_distribution</div>
+          <p><b>Географічне поширення.</b> Організм → регіони → ендемічність. <b>Коли:</b> епідеміологія («Babesia canis у Європі»).</p>
+          <p><small><b>Приклад:</b> Leishmaniasis: endemic in Mediterranean; sporadic in N. Europe</small></p>
+        </div>
+      </div>
+
+      <h3>🎭 Master і Child чанки</h3>
+      <div class="card tint-info">
+        <p>Коли VLM витягує структурований контент, створюється <b>пара чанків</b>:</p>
+        <ul>
+          <li><b>Master chunk</b> — містить весь JSON-об’єкт структури (для рендерингу UI і агента)</li>
+          <li><b>Child chunks</b> — кожен крок / клітинка / стадія як окремий чанк для семантичного пошуку</li>
+        </ul>
+        <p>На сторінці Chunks Review master-чанки мають жовтий бейдж <span class="badge b-warn">master</span>. Натиснувши «view structure» (🌲), ви побачите красиво відрендереній JSON.</p>
+      </div>
+    </section>
+
+    <!-- 15. CONFLICTS -->
+    <section id="conflicts">
+      <h2><span class="num">15</span>Вирішення конфліктів (Phase 4)</h2>
+      <p>Коли в системі є дві книги, які <b>суперечать одна одній</b> (BSAVA 2018 каже «доза 11 мг/кг», BSAVA 2024 — «доза 15 мг/кг»), система автоматично виявляє конфлікт і ставить його в чергу для куратора.</p>
+
+      <h3>🔔 Як ви дізнаєтесь про конфлікт</h3>
+      <p>У верхньому меню з’являється бейдж <span class="badge b-warn">🔔 N</span> — кількість конфліктів, що чекають на ваше рішення. Натиснувши, переходите на <code>/curate/conflicts</code>.</p>
+
+      <h3>📊 Класифікація серйозності</h3>
+      <table>
+        <thead><tr><th>Тип конфлікту</th><th>Серйозність</th><th>Хто вирішує</th></tr></thead>
+        <tbody>
+          <tr><td>dose (доза)</td><td><span class="badge b-err">HIGH</span></td><td>👤 Куратор (HITL)</td></tr>
+          <tr><td>contradict (пряма суперечність)</td><td><span class="badge b-err">HIGH</span></td><td>👤 Куратор (HITL)</td></tr>
+          <tr><td>interaction (взаємодія)</td><td><span class="badge b-err">HIGH</span></td><td>👤 Куратор (HITL)</td></tr>
+          <tr><td>category (категоризація)</td><td><span class="badge b-warn">LOW</span></td><td>🤖 Авто (за authority + рік)</td></tr>
+          <tr><td>naming (іменування)</td><td><span class="badge b-warn">LOW</span></td><td>🤖 Авто</td></tr>
+          <tr><td>topic (тема)</td><td><span class="badge b-warn">LOW</span></td><td>🤖 Авто</td></tr>
+        </tbody>
+      </table>
+
+      <h3>🏛 Рівні авторитетності джерел</h3>
+      <p>Авто-вирішення для LOW-конфліктів використовує цей порядок:</p>
+      <ol>
+        <li><b>peer_reviewed</b> (4) — peer-review публікації, найвищий пріоритет</li>
+        <li><b>guideline</b> (3) — офіційні гайдлайни (BSAVA, ACVIM)</li>
+        <li><b>textbook</b> (2) — стандартні підручники</li>
+        <li><b>clinic_internal</b> (1) — внутрішні протоколи клініки, найнижчий</li>
+      </ol>
+      <p>При рівній авторитетності перевага надається <b>новішому виданню</b> (за <code>published_year</code>).</p>
+
+      <h3>👤 Як куратор вирішує конфлікт</h3>
+      <ol class="seq">
+        <li><div><b>Відкрийте сторінку Curate / Conflicts</b><br><small>Бачите список карток: тип конфлікту, серйозність, дві книги, що в суперечці.</small></div></li>
+        <li><div><b>Натисніть на картку</b><br><small>Відкривається side-by-side: <b>EXISTING</b> (старий чанк) ↔ <b>INCOMING</b> (новий). З метаданими: рік, видання, авторитет, фрагмент тексту, посилання на оригінальну сторінку.</small></div></li>
+        <li><div><b>Виберіть дію для кожної сторони</b><br><small><code>current</code> = залишити активним; <code>archive</code> = архівувати (не показуватиметься в RAG).</small></div></li>
+        <li><div><b>4 можливі комбінації</b><br><small>
+          • <b>existing=current, incoming=archive</b> — стара книга авторитетніша<br>
+          • <b>existing=archive, incoming=current</b> — нова книга авторитетніша<br>
+          • <b>existing=current, incoming=current</b> — обидва валідні (UC5: «обидва підходи в різних гайдлайнах»)<br>
+          • <b>existing=archive, incoming=archive</b> — обидва застаріли (рідко)
+        </small></div></li>
+        <li><div><b>Додайте Note</b><br><small>Обґрунтування рішення для аудит-трейлу.</small></div></li>
+        <li><div><b>Apply</b><br><small>Архівовані чанки отримують позначку <code>deprecated_at=NOW()</code> і <code>superseded_by_chunk_id</code> у Postgres + <code>is_deprecated=True</code> у Chroma. Агент більше не побачить ці чанки.</small></div></li>
+      </ol>
+
+      <div class="callout note">
+        <strong>Альтернативи</strong>
+        <b>Defer</b> — відкласти (статус <code>deferred</code>, чанки не змінюються); <b>Dismiss</b> — це false positive (статус <code>dismissed</code>, потрібен обов’язковий Note).
+      </div>
+    </section>
+
+    <!-- 16. TAXONOMY -->
+    <section id="taxonomy">
+      <h2><span class="num">16</span>Затвердження таксономії (Phase 4)</h2>
+      <p>Коли в системі з’являються нові терміни (наприклад, «hip dysplasia», «canine hip dysplasia», «HD»), вони можуть означати одне й те саме. Аналізатор збирає <b>кластери</b> схожих термінів і пропонує куратору <b>канонічну форму</b> для них.</p>
+
+      <h3>🔔 Як ви про них дізнаєтесь</h3>
+      <p>У меню з’являється індиго-бейдж <span class="badge b-accent">🏷 N</span> — кількість pending кластерів. Натиснення → <code>/curate/taxonomy</code>.</p>
+
+      <h3>🧩 Як виглядає ClusterCard</h3>
+      <ul>
+        <li><b>Suggested canonical</b> — пропонована єдина форма (найчастіше зустрічається)</li>
+        <li><b>Members list</b> — варіанти, які до неї приписали (з частотою і прикладом чанка)</li>
+        <li><b>Чекбокс біля кожного</b> — можете виключити (наприклад, якщо термін інший за змістом)</li>
+        <li><b>Override...</b> — змінити канонічну форму (мінінг запропонував «cruciate ligament rupture», ви воліли б акронім «CCL rupture»)</li>
+      </ul>
+
+      <h3>👣 Процес затвердження</h3>
+      <ol class="seq">
+        <li><div><b>Подивіться на пропонований canonical</b><br><small>Чи це справді добра єдина назва?</small></div></li>
+        <li><div><b>Перегляньте members</b><br><small>Чи всі вони дійсно синоніми? Якщо ні — зніміть чекбокс.</small></div></li>
+        <li><div><b>За потреби — Override canonical</b><br><small>Натисніть «Override…» і введіть бажану форму.</small></div></li>
+        <li><div><b>Approve / Reject</b><br><small>Approve → ваші псевдоніми зберігаються в БД (<code>taxonomy_aliases_dynamic</code>). Reject → потрібен Note з причиною.</small></div></li>
+        <li><div><b>(Опціонально) Перетеґніть чанки</b><br><small>Якщо хочете відразу побачити ефект — <code>make auto-tag-relations document=&lt;id&gt;</code> + <code>make graph-rebuild</code>. Це коштує ~$0.0001/чанк через Bedrock.</small></div></li>
+      </ol>
+
+      <div class="callout tip">
+        <strong>Ваше слово — закон</strong>
+        Куратор завжди перемагає. Ваші динамічні псевдоніми <b>перекривають</b> статичні (що в коді). Якщо ви заявили «HD = hip dysplasia», система забуде про будь-які захардкожені альтернативи.
+      </div>
+    </section>
+
+    <!-- 17. CORRECTION RULES -->
+    <section id="rules">
+      <h2><span class="num">17</span>Правила корекції (Correction Rules)</h2>
+      <p>Якщо ви помічаєте, що Docling систематично припускається однієї й тієї ж помилки (наприклад, плутає колонтитули з абзацами), ви можете створити <b>правило корекції</b>, яке автоматично застосовуватиметься до майбутніх документів.</p>
+
+      <h3>Як створити правило</h3>
+      <ol>
+        <li>В Parse Review поряд із дропдауном типу блоку є чекбокс <b>«Create correction rule»</b></li>
+        <li>Поставте галочку перед зміною типу елемента</li>
+        <li>Додайте причину (опціонально)</li>
+        <li>Зміна збережеться + правило з’явиться у списку <a href="/correction-rules">Rules</a></li>
+      </ol>
+
+      <h3>Як працюють правила</h3>
+      <p>При парсингу нового документа система:</p>
+      <ol>
+        <li>Запускає Docling в стандартному режимі</li>
+        <li>Перевіряє всі активні правила корекції</li>
+        <li>Якщо елемент відповідає шаблону правила — автоматично змінює його тип</li>
+      </ol>
+
+      <p>На сторінці <code>/correction-rules</code> можна переглядати, редагувати, вимикати або видаляти правила.</p>
+    </section>
+
+    <!-- 18. CHAT -->
+    <section id="chat">
+      <h2><span class="num">18</span>Чат з RAG-агентом</h2>
+      <p>Це той самий інтерфейс, яким будуть користуватися ветеринари. Зайдіть в <b>Chat</b> у верхньому меню.</p>
+
+      <h3>💬 Як працює чат</h3>
+      <ol class="steps">
+        <li><b>Введіть запит</b><br><small>«Доза амоксициліну для собаки 10 кг» — українською чи англійською.</small></li>
+        <li><b>Виберіть retrieval_mode (опціонально)</b><br><small><b>vector</b> — швидко, для фактологічних питань. <b>graph</b> — для багатокрокових. <b>hybrid</b> — комбінація (за замовчуванням для list/multi_hop).</small></li>
+        <li><b>Дочекайтесь відповіді</b><br><small>Зазвичай 2–5 секунд.</small></li>
+        <li><b>Перегляньте цитати</b><br><small>Поряд із відповіддю — джерела: <code>[BSAVA Manual, "Amoxicillin", с. 287]</code>. Натиснувши — відкриваються оригінали чанків.</small></li>
+      </ol>
+
+      <h3>🚫 Refusal — типи відмов</h3>
+      <ul>
+        <li><b>clarify</b> — питання неоднозначне («Доза амоксициліну» — для якої тварини?). Агент перепитує.</li>
+        <li><b>no_data</b> — відповіді в базі немає. «Інформація відсутня у завантажених джерелах.»</li>
+        <li><b>no_species</b> — є інформація для котів, але не для кроликів — агент НЕ екстраполює.</li>
+        <li><b>grounded</b> — відповідь є + базується на джерелах + перевірено grounding validation.</li>
+      </ul>
+
+      <h3>📊 Chat Logs і Traces</h3>
+      <p>Сторінка <b>Chat Logs</b> показує історію всіх запитів. Натиснувши на trace, бачите детальний шлях агента: класифікація інтенту → пошук → реранкінг → генерація → валідація.</p>
+    </section>
+
+    <!-- 19. FAQ -->
+    <section id="faq">
+      <h2><span class="num">19</span>Часті питання</h2>
+
+      <div class="acc">
+        <div class="acc-head">Чи я можу завантажити книгу російською?</div>
+        <div class="acc-body"><p>Технічно так — Tesseract підтримує російську, але система оптимізована під <b>eng + ukr</b>. Парсинг працюватиме, але якість метаданих (особливо нормалізація species/drugs) може бути нижчою.</p></div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">Чи можна видалити документ після пушу в ChromaDB?</div>
+        <div class="acc-body"><p>Так — натисніть «Delete» на сторінці Documents. Видалиться PDF, чанки, метадані, вектори з ChromaDB. <b>Це незворотньо.</b></p></div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">Скільки часу займає парсинг?</div>
+        <div class="acc-body"><p>Залежить від PDF: цифровий PDF — ~30 сек на 100 сторінок. Зісканований (потрібен OCR) — 2–5 хвилин на 100 сторінок. Дуже складні таблиці можуть додавати додатковий час.</p></div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">Чи можна змінити чанк після пушу?</div>
+        <div class="acc-body"><p>Так — змініть метадані / валідацію в Chunks Review. Потім натисніть «Push to ChromaDB» — система зробить <b>upsert</b> (оновить існуючий запис за <code>chunk_id</code>).</p></div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">Що означає «Re-chunk»?</div>
+        <div class="acc-body"><p>Видалити ВСІ чанки + валідації документа і перенарізати з останнього <code>parsed.json</code>. Використовується після зміни типів блоків у Parse Review або оновлення коду чанкера.</p></div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">У чанку я бачу «(empty)» — що це?</div>
+        <div class="acc-body"><p>Чанк без видимого тексту. Зазвичай — це проблема парсингу (картинка з підписом, який не витягнувся). Краще <b>reject</b> цей чанк або «Re-parse» сторінку.</p></div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">Чи може агент відповісти неправильно, якщо я апрувнув чанк з помилкою?</div>
+        <div class="acc-body"><p>Так. Це фундаментальна риса RAG: <b>якість виходу дорівнює якості входу</b>. Тому ваша роль як куратора критична — кожен apрувлений чанк агент може процитувати ветеринару. Помилка в дозі = реальний ризик для пацієнта.</p></div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">Я бачу багато сторінок зі статусом «warning» — це проблема?</div>
+        <div class="acc-body"><p>Не обов’язково. Warning — це лише сигнал «варто переглянути». Approve Gate пропускає warnings без коментаря. Проблема — це <b>error</b>: без reviewer_note документ не пройде.</p></div>
+      </div>
+    </section>
+
+    <!-- 20. GLOSSARY -->
+    <section id="glossary">
+      <h2><span class="num">20</span>Глосарій термінів</h2>
+      <table>
+        <thead><tr><th>Термін</th><th>Визначення</th></tr></thead>
+        <tbody>
+          <tr><td><b>RAG</b></td><td>Retrieval-Augmented Generation. Генерація відповідей на основі знайдених у базі уривків.</td></tr>
+          <tr><td><b>Chunk</b></td><td>Невеликий шматок тексту (~1000 символів) з документа — найдрібніша одиниця знання в RAG.</td></tr>
+          <tr><td><b>Embedding</b></td><td>Числове представлення тексту як вектор з 1024 чисел. Використовується для семантичного пошуку.</td></tr>
+          <tr><td><b>Vector store / ChromaDB</b></td><td>Спеціалізована БД, оптимізована для зберігання й пошуку векторів за схожістю.</td></tr>
+          <tr><td><b>LLM</b></td><td>Large Language Model — велика мовна модель (Claude, GPT, …) що формулює відповідь.</td></tr>
+          <tr><td><b>VLM</b></td><td>Vision Language Model — модель, яка бачить картинку і витягує з неї структуру.</td></tr>
+          <tr><td><b>Docling</b></td><td>Бібліотека IBM для парсингу PDF — розпізнає структуру (заголовки, таблиці, абзаци).</td></tr>
+          <tr><td><b>OCR</b></td><td>Optical Character Recognition — розпізнавання тексту з картинки (Tesseract).</td></tr>
+          <tr><td><b>Heading path</b></td><td>Ієрархія заголовків над чанком, наприклад <code>["Ch. 5", "5.3 Antibiotics", "Amoxicillin"]</code>.</td></tr>
+          <tr><td><b>Source hash</b></td><td>SHA-256 від тексту чанка. Дозволяє виявляти дублікати між документами.</td></tr>
+          <tr><td><b>Approve Gate</b></td><td>Контрольна точка між Parse і Chunk: документ не можна почанкувати без проходження цього порога.</td></tr>
+          <tr><td><b>Refusal Mechanism</b></td><td>Гарантія, що агент відмовляється відповідати, якщо в базі немає підтвердження. Не вигадує.</td></tr>
+          <tr><td><b>Grounding validation</b></td><td>Перевірка, що згенерована відповідь справді базується на знайдених джерелах (а не на «загальних знаннях» LLM).</td></tr>
+          <tr><td><b>Citation</b></td><td>Посилання у відповіді на оригінальне джерело: <code>[Title, Section, p. X-Y]</code>.</td></tr>
+          <tr><td><b>Knowledge Graph</b></td><td>Граф знань у Neo4j: вузли = сутності (Drug, Condition), ребра = відношення (INDICATED_FOR).</td></tr>
+          <tr><td><b>U-Retrieval</b></td><td>Гібридний пошук Phase 3: паралельно у векторі ТА у графі знань.</td></tr>
+          <tr><td><b>HITL</b></td><td>Human-in-the-Loop — процес, що вимагає участі людини (куратора).</td></tr>
+          <tr><td><b>RAGAS</b></td><td>Фреймворк оцінки RAG-систем (Faithfulness, Context Precision, Answer Relevancy…).</td></tr>
+          <tr><td><b>Taxonomy</b></td><td>Канонічний словник термінів: канонічні назви видів, препаратів, хвороб і їхні псевдоніми.</td></tr>
+          <tr><td><b>Master / Child chunk</b></td><td>Пара чанків для структурованого контенту: master = весь JSON, children = окремі частини для пошуку.</td></tr>
+          <tr><td><b>Reviewer override</b></td><td>Ручне рішення куратора, яке перекриває автоматичну класифікацію Docling.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 21. TROUBLESHOOT -->
+    <section id="troubleshoot">
+      <h2><span class="num">21</span>Якщо щось пішло не так</h2>
+
+      <div class="acc">
+        <div class="acc-head">🔴 Документ застряг у статусі «parsing»</div>
+        <div class="acc-body">
+          <p>Docling worker міг впасти. Перевірте Flower (<code>http://localhost:5555</code>) — там видно стан Celery-задач. Як відновлення:</p>
+          <ol>
+            <li><code>make logs</code> — подивіться логи worker-parsing</li>
+            <li><code>docker compose restart worker-parsing</code></li>
+            <li>Якщо документ і далі pending — видалити і завантажити знову</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">🔴 Approve Gate видає 409</div>
+        <div class="acc-body">
+          <p>У відповіді буде список <code>blocking_pages</code> і <code>rejected_pages</code>. Або:</p>
+          <ul>
+            <li>Сторінка зі статусом error без reviewer_note → відкрийте її, додайте коментар</li>
+            <li>Є rejected-сторінки → змініть на approved або видаліть rejection</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">🔴 «Chunking blocked: complete Parse QA first»</div>
+        <div class="acc-body">
+          <p>Документ ще не в статусі <code>parse_approved</code>. Поверніться в Parse Review і пройдіть Gate.</p>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">🔴 ChromaDB недоступний</div>
+        <div class="acc-body">
+          <p>Перевірте: <code>curl http://localhost:8001/api/v2/heartbeat</code>. Якщо timeout — <code>docker compose restart chromadb</code>.</p>
+          <p>На сторінці About є health-check всіх сервісів — там видно, де проблема.</p>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">🔴 Push видає помилку «no approved chunks»</div>
+        <div class="acc-body">
+          <p>Жоден чанк не має статусу <code>approved</code>. Відкрийте Chunks Review і провалідуйте хоча б кілька (або скористайтесь «Validate all» для демо).</p>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">🔴 Чат відмовляє на питання, на яке є відповідь у книзі</div>
+        <div class="acc-body">
+          <p>Можливі причини:</p>
+          <ol>
+            <li>Чанк ще не апрувнуто → перевірте Chunks Review</li>
+            <li>Чанк апрувнуто, але не запушено → натисніть «Push to Chroma»</li>
+            <li>Запитання сформульовано так, що ембедінг далекий від чанку → перефразуйте</li>
+            <li>Інша species (питаєте про кроликів, але чанк для котів) → це правильна поведінка Refusal!</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="acc">
+        <div class="acc-head">🛠 Корисні Make-команди</div>
+        <div class="acc-body">
+          <pre><code>make setup              # запустити весь стек з нуля
+make up                 # підняти сервіси
+make down               # зупинити
+make logs               # стрім логів
+make migrate            # alembic upgrade head
+make test-be            # запустити pytest
+make graph-rebuild      # перебудувати Neo4j з Postgres
+make graph-stats        # статистика графа знань
+make detect-conflicts   # сканувати конфлікти
+make mine-taxonomy-suggestions   # шукати кластери термінів
+make ragas-bench tag=baseline   # RAGAS evaluation</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <section style="text-align:center;padding:40px 0 60px;border-bottom:none">
+      <p style="color:var(--muted);font-size:13px">
+        © 2026 · VetDoc QA Pipeline · Дипломна робота<br>
+        <i>«Architecture Design and Software Implementation of an Agentic RAG System for Veterinary Telemedicine Decision Support»</i>
+      </p>
+      <p style="margin-top:20px"><a href="#intro">↑ Повернутись на початок</a></p>
+    </section>
+  </main>
+</div>
+
+<script>
+// ========== Sidebar progress + active link ==========
+const sections = document.querySelectorAll('section[id]');
+const tocLinks = document.querySelectorAll('#toc a');
+const progressBar = document.getElementById('progressBar');
+
+function updateScrollState(){
+  const scrollTop = window.scrollY;
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100));
+  progressBar.style.width = pct + '%';
+
+  let current = '';
+  sections.forEach(sec => {
+    const top = sec.getBoundingClientRect().top;
+    if (top < 120) current = sec.id;
+  });
+  tocLinks.forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+  });
+}
+window.addEventListener('scroll', updateScrollState, {passive:true});
+updateScrollState();
+
+// ========== Accordion ==========
+document.querySelectorAll('.acc-head').forEach(head => {
+  head.addEventListener('click', () => head.parentElement.classList.toggle('open'));
+});
+
+// ========== Tabs ==========
+document.querySelectorAll('.tabs').forEach(tabbar => {
+  const buttons = tabbar.querySelectorAll('button');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      buttons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const panelKey = btn.dataset.tab;
+      const container = tabbar.parentElement;
+      container.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('active', p.dataset.panel === panelKey);
+      });
+    });
+  });
+});
+
+// ========== Pipeline interactive ==========
+const pipeSteps = document.querySelectorAll('.pipe-step');
+const pipeDetail = document.getElementById('pipeDetail');
+const pipeContent = [
+  {
+    title: '📤 Upload — Завантаження PDF',
+    body: 'Ви обираєте PDF, вводите назву і мову, натискаєте Upload. Файл зберігається на диску з UUID-іменем (безпека!), створюється запис Document(status=PENDING), у Redis ставиться задача parse_pdf. Перехід: <span class="status-pill sp-pending">pending</span> → <span class="status-pill sp-parsing">parsing</span>'
+  },
+  {
+    title: '🔧 Parse + Auto-QA — Розпізнавання',
+    body: 'Worker-parsing бере задачу, запускає Docling з OCR (eng+ukr), генерує PNG-прев’ю кожної сторінки. Для кожної сторінки виконує перевірки: чи не порожня, чи правильна кириличка, чи виглядають таблиці нормально. Результат: статус для кожної сторінки (ok/warning/error) + parse_report. <span class="status-pill sp-parsing">parsing</span> → <span class="status-pill sp-parsed">parsed</span>'
+  },
+  {
+    title: '🔍 Manual Review — Ручна перевірка',
+    body: 'Ви відкриваєте Parse Review, переглядаєте проблемні сторінки side-by-side з оригіналом, виправляєте типи блоків, додаєте reviewer_note до error-сторінок. <span class="status-pill sp-pending">parse_reviewing</span>'
+  },
+  {
+    title: '🚪 Approve Gate — Контрольний пропуск',
+    body: 'Натискаєте «Approve Parsing». Система перевіряє 3 інваріанти: статус правильний, у всіх error-сторінок є reviewer_note, немає rejected. Якщо все добре → <span class="status-pill sp-approved">parse_approved</span>. Інакше — 409 з блокуючими сторінками.'
+  },
+  {
+    title: '✂️ Chunk — Нарізання',
+    body: 'LangChain Text Splitter розбиває розпарсений текст на чанки ~1000 символів, з ветеринарними роздільниками. Для кожного чанка обчислюється source_hash і heading_path. Структуровані сторінки → master+child чанки. <span class="status-pill sp-chunked">chunked</span>'
+  },
+  {
+    title: '🏷 Enrich — Збагачення метаданими',
+    body: 'Ви відкриваєте Chunks Review, на кожному чанку: PATCH /chunks/{id}/metadata — додаєте species, topics, drugs. Сервер нормалізує raw labels через taxonomy.py. Невідомі значення → 422.'
+  },
+  {
+    title: '✅ Validate — Затвердження',
+    body: 'Для кожного чанка: POST /chunks/{id}/validate з kind (general/dosage/contraindication), status (approved/rejected/needs_review), note, validated_by. Останній status формує validation_status чанка.'
+  },
+  {
+    title: '🚀 Push to ChromaDB',
+    body: 'Натискаєте «Push to Chroma». Worker-embedding бере чанки з validation_status=approved, обчислює ембедінги через multilingual-e5-large, upsert у колекцію vetdoc_staging. Payload включає всі метадані для агента. <span class="status-pill sp-pushed">pushed</span>'
+  }
+];
+function showPipe(i){
+  pipeSteps.forEach((s, idx) => s.classList.toggle('active', idx === i));
+  pipeDetail.innerHTML = `<h4 style="margin-top:0">${pipeContent[i].title}</h4><p>${pipeContent[i].body}</p>`;
+}
+pipeSteps.forEach((step, i) => {
+  step.addEventListener('click', () => showPipe(i));
+});
+showPipe(0);
+
+// ========== Role Quiz ==========
+const quizData = [
+  {text: 'Доза амоксициліну для собак становить 11–22 мг/кг кожні 12 годин перорально.', role: 'body_text', informational: true},
+  {text: 'Розділ 5 · BSAVA Manual · с. 287', role: 'header_footer', informational: false},
+  {text: 'Step 1: Sedate the patient. Step 2: Establish IV access. Step 3: Administer fluid bolus.', role: 'protocol', informational: true},
+  {text: 'Smith J., et al. (2018). Veterinary Pharmacology Update. J Vet Med Sci 45(3): 12–18.', role: 'references', informational: false},
+  {text: '© 2018 BSAVA. All rights reserved. Unauthorized reproduction prohibited.', role: 'legal', informational: false},
+  {text: 'Q: Can ibuprofen be given to cats? A: No, NSAIDs like ibuprofen are highly toxic to felines due to deficient glucuronidation.', role: 'faq', informational: true},
+];
+let quizIdx = 0;
+const quizEl = document.getElementById('roleQuiz');
+function renderQuiz(){
+  const q = quizData[quizIdx];
+  quizEl.innerHTML = `
+    <div style="padding:14px;background:#f8fafc;border-radius:8px;margin-bottom:10px;font-style:italic;border-left:3px solid #4f46e5">
+      «${q.text}»
+    </div>
+    <div class="demo-controls">
+      <button onclick="answerQuiz(true)">🟢 Йде в RAG (BODY)</button>
+      <button onclick="answerQuiz(false)">⚪ НЕ йде в RAG (META)</button>
+      <button onclick="nextQuiz()" style="margin-left:auto">Наступний →</button>
+    </div>
+    <div id="quizResult" class="demo-output">Вгадайте, чи цей текст потрапить у базу знань.</div>
+  `;
+}
+function answerQuiz(guess){
+  const q = quizData[quizIdx];
+  const correct = guess === q.informational;
+  document.getElementById('quizResult').innerHTML = correct
+    ? `<span style="color:#059669;font-weight:600">✅ Правильно!</span> Це <code>${q.role}</code> — ${q.informational ? 'інформаційна' : 'мета'} роль.`
+    : `<span style="color:#dc2626;font-weight:600">❌ Не зовсім.</span> Це <code>${q.role}</code> — ${q.informational ? 'інформаційна (йде в RAG)' : 'мета (НЕ йде в RAG)'}.`;
+}
+function nextQuiz(){
+  quizIdx = (quizIdx + 1) % quizData.length;
+  renderQuiz();
+}
+window.answerQuiz = answerQuiz;
+window.nextQuiz = nextQuiz;
+renderQuiz();
+
+// ========== Search in TOC ==========
+const navSearch = document.getElementById('navSearch');
+navSearch.addEventListener('input', e => {
+  const q = e.target.value.toLowerCase().trim();
+  tocLinks.forEach(a => {
+    const text = a.textContent.toLowerCase();
+    a.style.display = !q || text.includes(q) ? '' : 'none';
+  });
+  document.querySelectorAll('#toc .group').forEach(g => {
+    g.style.display = q ? 'none' : '';
+  });
+});
+
+// ========== Smooth scroll close mobile menu ==========
+tocLinks.forEach(a => {
+  a.addEventListener('click', () => {
+    if (window.innerWidth < 900) {
+      document.querySelector('.sidebar').classList.remove('open');
+    }
+  });
+});
+</script>
+</body>
+</html>

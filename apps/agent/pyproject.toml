@@ -1,0 +1,100 @@
+[project]
+name = "vetdoc-agent"
+version = "0.1.0"
+description = "VetDoc Agentic RAG — FastAPI + LangGraph agent that answers operator queries from the vetted ChromaDB corpus"
+requires-python = ">=3.12,<3.13"
+
+dependencies = [
+    # Web (mirror backend versions to avoid Pydantic v2 ABI mismatch)
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+
+    # Data / validation
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+
+    # DB — shared connection with backend for agent_queries + LangGraph checkpointer
+    "sqlalchemy[asyncio]>=2.0.36",
+    "asyncpg>=0.30",
+    "psycopg[binary]>=3.2",
+    "alembic>=1.14",
+
+    # Agent runtime — closed in spec.md §6 Q1 (LangGraph)
+    "langgraph>=0.2.55",
+    "langgraph-checkpoint-postgres>=2.0",
+    "langchain-core>=0.3",
+    "langchain-aws>=0.2",
+
+    # Retrieval — same Chroma + e5 as backend so embedding spaces match
+    "chromadb>=0.5",
+    "sentence-transformers==5.4.1",
+
+    # Pinned ML stack — CPU-only (mirrors backend; routed via pytorch-cpu index
+    # in [tool.uv.sources] below). Keeps the agent image off the CUDA torch build.
+    "torch==2.11.0",
+    "torchvision==0.26.0",
+    "transformers==5.8.0",
+
+    # Language detection (FR-4 — detect input language, decide UA vs EN output)
+    "langdetect>=1.0.9",
+
+    # Bedrock (Haiku 4.5 chosen empirically — see scripts/llm_benchmark_summary.md)
+    "boto3>=1.35",
+
+    # Phase 3 — Neo4j knowledge graph (multi-hop retrieval / U-Retrieval).
+    # Async driver matches the rest of the agent stack (FastAPI/SQLAlchemy async).
+    "neo4j>=5.20",
+
+    # Phase 4 Sprint 5 — taxonomy mining (RapidFuzz Levenshtein clustering).
+    # Cosine similarity reuses the existing e5-large encoder (sentence-transformers).
+    "rapidfuzz>=3.10",
+
+    # Shared Phase 1 code (taxonomy, chunk_metadata, e5 encoder, chromadb client)
+    # Editable install — picks up Phase 1 changes without rebuild.
+    "vetdoc",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.8",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "httpx>=0.28",
+]
+
+[tool.uv.sources]
+# Local path to Phase 1 backend — mounted by docker-compose during dev.
+vetdoc = { path = "../backend", editable = true }
+# CPU-only PyTorch (no CUDA) — same as backend.
+torch = [{ index = "pytorch-cpu" }]
+torchvision = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vetdoc_agent"]
+
+# ─── Ruff ────────────────────────────────────────────────────────────────────
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101"]
+
+# ─── Pytest ──────────────────────────────────────────────────────────────────
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

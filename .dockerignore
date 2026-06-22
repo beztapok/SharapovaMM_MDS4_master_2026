@@ -1,0 +1,26 @@
+# Загальний .dockerignore для root context
+# Per-app .dockerignore — у apps/backend/ та apps/frontend/
+
+.git/
+.gitignore
+.env
+.env.*
+!.env.example
+
+data/
+docs/
+*.md
+!README.md
+
+.idea/
+.vscode/
+.DS_Store
+
+node_modules/
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/

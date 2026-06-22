@@ -1,0 +1,98 @@
+[project]
+name = "vetdoc"
+version = "0.1.0"
+description = "VetDoc QA Pipeline — backend API + Celery workers for veterinary document QA before RAG ingest"
+requires-python = ">=3.12,<3.13"
+
+dependencies = [
+    # Web
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "python-multipart>=0.0.12",
+
+    # Data / validation
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+
+    # DB
+    "sqlalchemy[asyncio]>=2.0.36",
+    "asyncpg>=0.30",
+    "psycopg[binary]>=3.2",       # для Alembic sync; fallback: psycopg2-binary
+    "alembic>=1.14",
+
+    # Async tasks
+    "celery[redis]>=5.4",
+    "redis>=5.2",
+
+    # Parsing / OCR — docling pinned: 2.102+ tightens its transformers bound and
+    # conflicts on a fresh resolve. 2.93.0 is the proven build (works w/ tf 5.8.0).
+    "docling==2.93.0",
+    "pytesseract>=0.3.13",
+    "pypdf>=5.1",                  # для page count
+
+    # Chunking / Embedding
+    "langchain-text-splitters>=0.3",
+    "sentence-transformers==5.4.1",
+
+    # Pinned ML stack — CPU-only build (NO CUDA). torch/torchvision are routed
+    # through the pytorch-cpu index (see [tool.uv.sources] + [[tool.uv.index]]),
+    # which drops ~2.8 GB of nvidia-* CUDA libs the CPU server never uses.
+    # transformers pinned to the docling==2.93.0-compatible release.
+    "torch==2.11.0",
+    "torchvision==0.26.0",
+    "transformers==5.8.0",
+
+    # Vector DB
+    "chromadb>=0.5",
+
+    # VLM (AWS Bedrock — describe veterinary diagrams/flowcharts)
+    "boto3>=1.35",
+    "pillow>=10.4",
+]
+
+# ─── CPU-only PyTorch (no CUDA) ──────────────────────────────────────────────
+# On Linux, default PyPI torch pulls the CUDA build (~2.8 GB of nvidia-* libs +
+# triton) that a CPU server never uses. Route torch/torchvision to the official
+# CPU wheel index so the image stays ~3 GB smaller and builds faster.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+torchvision = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "ruff>=0.8",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "httpx>=0.28",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vetdoc"]
+
+# ─── Ruff ────────────────────────────────────────────────────────────────────
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101"]
+"alembic/**/*.py" = ["E402", "F401"]
+
+# ─── Pytest ──────────────────────────────────────────────────────────────────
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

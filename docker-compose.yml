@@ -1,0 +1,220 @@
+name: vetdoc
+
+services:
+  # ─── Storage / brokers ──────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  chromadb:
+    image: chromadb/chroma:latest
+    environment:
+      IS_PERSISTENT: "TRUE"
+      ANONYMIZED_TELEMETRY: "FALSE"
+    volumes:
+      - chroma_data:/data
+    ports:
+      - "8001:8000"
+    healthcheck:
+      test: ["CMD", "/bin/bash", "-c", "cat < /dev/null > /dev/tcp/localhost/8000"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Phase 3 — Knowledge Graph storage for GraphRAG (multi-hop retrieval).
+  # Community Edition is free and sufficient for localhost-only single-clinic
+  # deployment. Built from chunk_metadata.relations via `make graph-build`.
+  # Ports bound to 127.0.0.1 only (NFR-6, spec.md §4 Phase 3).
+  neo4j:
+    image: neo4j:5.20-community
+    environment:
+      # NEO4J_AUTH consumed at startup. Username/password also exposed via
+      # NON-prefixed env vars for the healthcheck — Neo4j entrypoint treats
+      # any NEO4J_* var as a config setting and would reject NEO4J_USER /
+      # NEO4J_PASSWORD as unrecognized (strict validation enabled).
+      NEO4J_AUTH: ${NEO4J_USER}/${NEO4J_PASSWORD}
+      CYPHER_USER: ${NEO4J_USER}
+      CYPHER_PASSWORD: ${NEO4J_PASSWORD}
+      NEO4J_server_default__listen__address: 0.0.0.0
+      NEO4J_dbms_security_procedures_unrestricted: apoc.*
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    ports:
+      - "127.0.0.1:7474:7474"   # HTTP — Neo4j Browser (curator only, localhost)
+      - "127.0.0.1:7687:7687"   # Bolt — driver
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u \"$$CYPHER_USER\" -p \"$$CYPHER_PASSWORD\" 'RETURN 1' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 30s
+
+  # ─── App services ───────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./apps/backend
+      target: api
+    env_file: .env
+    environment:
+      PYTHONPATH: /app/src
+    volumes:
+      - ./data/uploads:/app/data/uploads
+      - ./data/processed:/app/data/processed
+      - hf_cache:/root/.cache/huggingface
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health').read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  worker-parsing:
+    build:
+      context: ./apps/backend
+      target: worker
+    # Phase-1 UX-polish §13 (2026-05-25, supersedes §12 sizing):
+    # parse_pdf now uses per-page streaming (parse_pdf_per_page +
+    # merge_per_page_raw_json). Docling layout model stays resident
+    # (~1 GiB), per-page peak ~1 GiB, freed between pages. Memory
+    # bounded regardless of PDF length — same budget for 50-page
+    # guidelines and 1500-page textbooks.
+    #
+    # mem_limit history:
+    #   * §10 era: no limit (host VM only) — OOM SIGKILL on 1500-page
+    #     scan would have killed the whole system.
+    #   * §12: 6g — OOMKilled on BSAVA page 2 due to whole-doc
+    #     Docling.parse() holding all rasterized pages.
+    #   * §12 bump: 8g — still OOM on BSAVA (whole-doc model held
+    #     354 pages × image-heavy state).
+    #   * §13: **4g** — per-page streaming bound is ~2-2.5 GiB observed
+    #     on small fixture. 4g leaves comfortable headroom for high-DPI
+    #     histology images on real textbooks. Pair with Docker Desktop
+    #     VM ≥ 6 GiB (8 GiB recommended for dev with all 9 containers).
+    #
+    # ``restart: on-failure:3`` self-heals after transient OOM/SIGKILL.
+    # FR-UX13 reconcile-parsing watchdog handles status='parsing' rows
+    # if all 3 retries exhausted.
+    command: uv run celery -A vetdoc.workers.celery_app worker -Q parsing -c 1 --loglevel=INFO
+    env_file: .env
+    environment:
+      PYTHONPATH: /app/src
+    mem_limit: 4g
+    memswap_limit: 4g
+    restart: on-failure:3
+    volumes:
+      - ./data/uploads:/app/data/uploads
+      - ./data/processed:/app/data/processed
+      - hf_cache:/root/.cache/huggingface
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker-embedding:
+    build:
+      context: ./apps/backend
+      target: worker
+    command: uv run celery -A vetdoc.workers.celery_app worker -Q embedding -c 1 --loglevel=INFO
+    env_file: .env
+    environment:
+      PYTHONPATH: /app/src
+    restart: on-failure:3
+    volumes:
+      - ./data/processed:/app/data/processed
+      - hf_cache:/root/.cache/huggingface
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+
+  # Phase 2 Agentic RAG service — answers operator queries from the vetted
+  # ChromaDB corpus. Separate process per spec.md §6 Q4 + plan.md §1.1.
+  # Build context = ./apps so the Dockerfile can pull both agent/ and
+  # backend/ (vetdoc package is an editable local-path dep).
+  agent-api:
+    build:
+      context: ./apps
+      dockerfile: agent/Dockerfile
+      target: api
+    env_file: .env
+    environment:
+      PYTHONPATH: /app/agent/src:/app/backend/src
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+    ports:
+      - "8002:8002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/api/agent/health').read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./apps/frontend
+      target: prod
+    ports:
+      - "8080:80"
+    # Basic-auth credentials for the public demo (thesis defence). Mounted
+    # read-only so the password can be rotated without an image rebuild —
+    # edit the file then `docker compose restart frontend`. Gitignored.
+    volumes:
+      - ./apps/frontend/.htpasswd:/etc/nginx/.htpasswd:ro
+    depends_on:
+      - backend
+      - agent-api
+
+volumes:
+  postgres_data:
+  redis_data:
+  chroma_data:
+  hf_cache:
+  neo4j_data:
+  neo4j_logs:

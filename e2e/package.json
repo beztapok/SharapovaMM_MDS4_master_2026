@@ -1,0 +1,17 @@
+{
+  "name": "vetdoc-e2e",
+  "version": "0.1.0",
+  "description": "Playwright E2E tests for VetDoc QA Pipeline (host-side, talks to docker stack at :5173 + :8000)",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "install:browsers": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.59.1"
+  }
+}
