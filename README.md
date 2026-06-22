@@ -96,3 +96,7 @@ data/           Bind-mounted uploads + parsing artifacts (gitignored)
   benchmark + multi-hop coverage Δ +23.8pp.
 - **Phase 4: Corpus Lifecycle** ✅ — source versioning, bilateral conflict resolution UI,
   taxonomy auto-suggest (curator-driven self-tuning, AC-9 PASS end-to-end).
+
+## License
+
+Released under the [MIT License](LICENSE).
